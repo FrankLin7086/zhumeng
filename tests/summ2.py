@@ -19,6 +19,9 @@ for f in sorted(glob.glob('/tmp/zt/r110/*.txt')):
         g=lambda k:[r['ipoAt'][k] for r in rs if k in r['ipoAt']]
         pls=[x for r in rs if r['ipo']>=2 for x in r['pl']]
         print(f"   興櫃{len(g('1'))}({med(g('1'))}) 上櫃{len(g('2'))}({med(g('2'))}) 上市{len(g('3'))}({med(g('3'))})｜上櫃後年獲利/資本 中位{st.median(pls) if pls else None}% <3%占{100*sum(x<3 for x in pls)/max(1,len(pls)):.0f}% ≥6%占{100*sum(x>=6 for x in pls)/max(1,len(pls)):.0f}%")
+    rec=[r['ipoRec'] for r in rs if r.get('ipoRec')]
+    if rec:print(f"   股東會 達標{sum(x['hit'] for x in rec)} 未達標{sum(x['miss'] for x in rec)}")
+    print(f"   甲等億元以上案平均品質 {st.mean([r['q4'] for r in rs if r['q4']] or [0]):.0f}｜近5年年均淨利中位 {med([r['net5'] for r in rs])}萬")
     errs=[e for r in rs for e in r['errs']]
     if errs or bad:print('   ERR',errs[:3],bad[:2])
 print('總局數',T)
