@@ -431,7 +431,7 @@ const CEV=[
  {l:'贊助 1 萬',f:()=>{S.cash-=10000;clampRep(2);return '看板上你的工程行排在第二個。信譽 +2。'}},
  {l:'包個 2,000 意思一下',f:()=>{S.cash-=2000;return '里長收下了，笑容淡了一點。'}}]}
 ];
-function cevChoose(i){const c=CEV.find(x=>x.id===S.cev);if(!c)return;const ch=c.ch[i],txt=ch.f(),tt=typeof c.t==='function'?c.t():c.t;if(c.once)S.cevUsed.push(c.id);(S.cevLast=S.cevLast||{})[c.id]=S.t;(S.mem=S.mem||{})[c.id]=i;S.cev=null;S.cevData=null;log(`${tt}：${ch.l}。`);modal(tt,`<p>${txt}</p>`)}
+function cevChoose(i){const c=CEV.find(x=>x.id===S.cev);if(!c)return;const ch=c.ch[i];if(!ch)return;const txt=ch.f(),tt=typeof c.t==='function'?c.t():c.t;if(c.once)S.cevUsed.push(c.id);(S.cevLast=S.cevLast||{})[c.id]=S.t;(S.mem=S.mem||{})[c.id]=i;S.cev=null;S.cevData=null;log(`${tt}：${ch.l}。`);modal(tt,`<p>${txt}</p>`)}
 let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='';
 const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

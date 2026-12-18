@@ -39,7 +39,7 @@ function one(){
    if(p.wait){const i=E(`(p=>autoPick(p,CARDS.find(c=>c.id===p.wait)))(S.jobs.find(x=>x.id===${p.id}))`);A.choose(p.id+','+(i==null?0:i))}
    const needAp=t>=1&&(!s.bossSafe||(!s.bossQC&&!has('qc')));if(!needAp){if(!p.wait&&s.ap>=1&&Math.random()<.4)A.patrol(p.id);if(!p.barg&&s.ap>=1)A.haggle(p.id)}
   }
-  ok();if(s.cev){manual++;A.cev(NEW?Math.floor(Math.random()*2):0)}ok();
+  ok();if(s.cev){manual++;A.cev(NEW&&Math.random()<.5?0:0)}ok();
   s.claims.slice().forEach(c=>A.claim(c.id));
   // 工班與人員
   const capBuf=(STRAT==='agg'||NEW)?2:STRAT==='eq'?4:6;
