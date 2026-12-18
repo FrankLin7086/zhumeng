@@ -166,7 +166,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.4.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.4.1';
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
 const SK={bargain:['議價','材料與分包成本降低'],fin:['財務','借款利率、貼現息較低，收款較快'],biz:['業務','案源較多，私人案較容易得標'],pr:['公關','鄰居、業主、民代類事件較好處理'],
@@ -357,7 +357,7 @@ const CEV=[
  {l:'贊助 1 萬',f:()=>{S.cash-=10000;clampRep(2);return '看板上你的工程行排在第二個。信譽 +2。'}},
  {l:'包個 2,000 意思一下',f:()=>{S.cash-=2000;return '里長收下了，笑容淡了一點。'}}]}
 ];
-function cevChoose(i){const c=CEV.find(x=>x.id===S.cev);if(!c)return;const ch=c.ch[i],txt=ch.f(),tt=typeof c.t==='function'?c.t():c.t;if(c.once)S.cevUsed.push(c.id);S.cev=null;S.cevData=null;log(`${tt}：${ch.l}。`);modal(tt,`<p>${txt}</p>`)}
+function cevChoose(i){const c=CEV.find(x=>x.id===S.cev);if(!c)return;const ch=c.ch[i],txt=ch.f(),tt=typeof c.t==='function'?c.t():c.t;if(c.once)S.cevUsed.push(c.id);(S.cevLast=S.cevLast||{})[c.id]=S.t;S.cev=null;S.cevData=null;log(`${tt}：${ch.l}。`);modal(tt,`<p>${txt}</p>`)}
 let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='';
 const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -403,7 +403,7 @@ const qc2Ok=p=>p.price<2e8||onSite(p).some(f=>f.k==='qc'&&f.id!==p.qcBy&&qcLoad(
 const qcOk=p=>{if(!needQC(p))return true;if(qcFull(p)){const f=sById(p.qcBy);return !!f&&f.k==='qc'&&qcLoad(f)===1&&qc2Ok(p)}if(p.qcBy===-1)return !!S.bossQC&&bossQcLoad()<=2;const f=sById(p.qcBy);if(!f)return false;return f.k==='qc'?qcLoad(f)<=3:!!f.cert&&(p.st||[]).includes(f.id)};
 const qcCands=p=>qcFull(p)?(S.staff||[]).filter(f=>f.k==='qc'&&(qcLoad(f)===0||(p.qcBy===f.id&&qcLoad(f)===1))):(S.staff||[]).filter(f=>(f.k==='qc'&&(qcLoad(f)<3||p.qcBy===f.id))||(f.cert&&((p.st||[]).includes(f.id))));
 function startBlock(p){const r=[];
-  if((S.tier||0)>=1&&!S.bossSafe)r.push('營造業要有職安業務主管：老闆還沒去上丙種職安業務主管訓練（總覽 → 人員編制）');
+  if((S.tier||0)>=1&&!S.bossSafe)r.push('營造業要有職安業務主管：老闆還沒去上丙種職安業務主管訓練（公司 → 人員編制）');
   if(needQC(p)&&!qcOk(p))r.push('公共工程 150 萬以上要指定品管人員');
   {const w=workers()+jobWorkers(p),need=w>=500?4:w>=300?3:w>=100?2:0,have=(S.staff||[]).filter(f=>f.k==='safe').length;if(need&&have<need)r.push(`開工後全公司工人約 ${w} 人，依職業安全衛生管理辦法要有更多職安人員（遊戲中要 ${need} 位職安管理員，目前 ${have} 位）`)}
   if(p.price>=5e7&&!onSite(p).some(f=>f.k==='chief'))r.push('承攬金額 5,000 萬以上，施工期間要派駐工地主任（營造業法第 30 條），而且不能兼其他工地');
@@ -417,7 +417,7 @@ function hireHint(){if((S.tier||0)<1&&S.crews<3)return '';const fc=forecast(),w=
   if((S.tier||0)>=1&&yearUsed()>capLimit()*.7)w.push(`一年承攬額度已用 ${Math.round(yearUsed()/Math.max(1,capLimit())*100)}%，多了工班也不一定接得到案子`);
   return w.length?`<br><b class="neg">注意：${w.join('；')}。</b>`:`<br>未來 30 天現金最低約 ${W(fc.min)}。`}
 const CREW_CAP=[4,6,8,10,12],crewCap=()=>CREW_CAP[S.tier||0];
-const overhead=()=>35000+(S.crews-1)*15000+(S.ohx||0)+(S.staff||[]).reduce((a,f)=>a+salary(f),0)+((S.tier||0)>=1?10000:0)+(S.pe?PE_SAL:0)+(S.sal||0);
+const overhead=()=>35000+(S.crews-1)*8000+(S.ohx||0)+(S.staff||[]).reduce((a,f)=>a+salary(f),0)+((S.tier||0)>=1?10000:0)+(S.pe?PE_SAL:0)+(S.sal||0);
 const blocked=()=>!!S.cev||S.jobs.some(p=>p.wait||p.phase==='proc'||p.phase==='accept');
 const UNL={scout:1,nego:1,proc:2,prep:3},has=k=>S.done>=UNL[k]||S.won;
 function useAp(n){if(S.ap<n)return false;if(S.ap>=apMax())S.apT=S.t;S.ap-=n;return true}
@@ -593,7 +593,7 @@ function startWork(id){
 }
 const mon=()=>Math.floor(S.t%360/30)+1,inMo=c=>!c.mo||c.mo.includes(mon());
 function pickCard(p){
-  const ok=c=>inMo(c)&&(!c.ty||c.ty.includes(p.ty))&&(!c.own||c.own===p.own)&&!p.used.includes(c.id)&&(!c.cond||c.cond(p))&&!(p.nice&&(c.k==='nb'||c.id==='cmte'));
+  const ok=c=>inMo(c)&&(!c.ty||c.ty.includes(p.ty))&&(!c.own||c.own===p.own)&&!p.used.includes(c.id)&&(!c.cond||c.cond(p))&&!(p.nice&&(c.k==='nb'||c.id==='cmte'))&&!(c.id==='refer'&&p.own==='pub');
   let c=CARDS.filter(ok);const fresh=c.filter(x=>!S.recent.includes(x.id));if(fresh.length)c=fresh;
   if(!c.length)c=CARDS.filter(x=>!x.cond&&inMo(x));
   const bag=[];c.forEach(x=>{const w=(x.w||(x.k==='good'?.5:1))*(p.rush&&x.k==='acc'?2:1)*(x.mw&&x.mw.includes(mon())?2:1);for(let i=0;i<w*2;i++)bag.push(x)});
@@ -696,8 +696,8 @@ function complete(p,note){
   if(S.done===UNL.proc&&!S.won)modal('新功能：發包',`<p>得標之後、開工之前，現在要自己決定：</p><ul class="cl"><li><b>找哪個工班</b>：熟的、便宜的，或自己帶點工。</li><li><b>怎麼備料</b>：分批叫，或一次買足。</li><li>有些案子要<b>申請許可</b>，可以等，也可以賭。</li></ul>`);
 }
 function evalGrade(){const yr=(S.comp||[]).filter(c=>S.t-c.t<360),val=yr.reduce((a,c)=>a+c.price,0),aq=yr.length?yr.reduce((a,c)=>a+c.q,0)/yr.length:0,lates=yr.filter(c=>c.late>10).length,acc=(S.accLog||[]).filter(t=>S.t-t<360).length;
-  const t=Math.min(4,Math.max(2,S.tier||0)),hi=EVHI[t],lo=EVLO[t];let g=2;if(!yr.length||val<lo||aq<60||lates>=2||acc>=4)g=3;else if(val>=hi&&aq>=80&&lates===0&&acc<=1)g=1;return {g,val,aq,lates,acc}}
-const EVHI=[0,0,3e7,1.5e8,5e8],EVLO=[0,0,5e6,3e7,1e8],evText=()=>{const t=Math.min(4,Math.max(2,S.tier||0));return `第一級：近一年完工 ${W(EVHI[t])} 以上、平均品質 80 以上、沒有逾期超過 10 天、工安事故不超過 1 次。第三級：完工不到 ${W(EVLO[t])}、品質低於 60、2 件以上逾期超過 10 天或工安事故 4 次以上。`};
+  const t=Math.min(4,Math.max(2,S.tier||0)),hi=EVHI[t],lo=EVLO[t];const n=yr.length,L3=Math.max(2,Math.ceil(n*.2)),A3=Math.max(4,Math.ceil(n*.25)),L1=Math.floor(n*.05),A1=Math.max(1,Math.floor(n*.08));let g=2;if(!n||val<lo||aq<60||lates>=L3||acc>=A3)g=3;else if(val>=hi&&aq>=80&&lates<=L1&&acc<=A1)g=1;return {g,val,aq,lates,acc,n}}
+const EVHI=[0,0,3e7,1.5e8,5e8],EVLO=[0,0,5e6,3e7,1e8],evText=()=>{const t=Math.min(4,Math.max(2,S.tier||0));return `第一級：近一年完工 ${W(EVHI[t])} 以上、平均品質 80 以上、逾期超過 10 天的案子不超過 5%、工安事故不超過 8%（至少容許 1 次）。第三級：完工不到 ${W(EVLO[t])}、品質低於 60、逾期超過 10 天的案子達 20%（至少 2 件），或工安事故達完工件數的 25%（至少 4 次）。`};
 const gradeNow=()=>{const e=(S.evals||[]).slice(-1)[0];return e?e.g:2};
 function monthClose(){
   S.month++;
@@ -741,7 +741,7 @@ function step(dt,offline){
   while(Math.floor(S.t/30)>S.month)monthClose();
   if(S.t>=S.mktNext)refreshMarket();
   if(S.ap>=apMax())S.apT=S.t;else while(S.ap<apMax()&&S.t-S.apT>=AP_DAYS){S.ap++;S.apT+=AP_DAYS;dirty=true}
-  if(!S.cev&&S.t>=S.cevNext){const c=CEV.filter(c=>inMo(c)&&!(c.once&&S.cevUsed.includes(c.id))&&(!c.cond||c.cond()));if(c.length){S.cev=pick(c).id;dirty=true}S.cevNext=S.t+R(10,18)}
+  if(!S.cev&&S.t>=S.cevNext){const CD={raise:360,invoice:300},c=CEV.filter(c=>inMo(c)&&!(c.once&&S.cevUsed.includes(c.id))&&S.t-((S.cevLast||{})[c.id]??-1e9)>=(CD[c.id]||120)&&(!c.cond||c.cond()));if(c.length){S.cev=pick(c).id;dirty=true}S.cevNext=S.t+R(10,18)}
   if(S.cash>S.peak)S.peak=S.cash;
   if(S.cash<0){
     if(S.grace==null){S.grace=S.t+10;S.spd=0;modal('現金不足',`<p>帳上現金是負的。<b>10 天內</b>沒有補到零以上，票就會跳，公司破產。</p><p>到「財務」分頁借款，或等應收款入帳。時間已自動暫停，處理好再到「小鎮」恢復。</p>`)}
@@ -756,7 +756,8 @@ function advance(days,offline){
 }
 const guarUsed=()=>S.jobs.filter(p=>p.pbOn==='bank').reduce((a,p)=>a+p.pbAmt,0)+S.warr.filter(w=>w.gk==='bank').reduce((a,w)=>a+w.gb,0);
 const bankUsed=()=>S.loans.filter(l=>l.kind==='bank').reduce((a,l)=>a+l.amt,0)+guarUsed();
-const netWorth=()=>S.cash+S.recv.reduce((a,r)=>a+r.amt,0)+S.claims.reduce((a,c)=>a+c.amt,0)+S.jobs.reduce((a,p)=>a+(p.pbOn==='cash'?p.pbAmt:0)+(p.dg||0),0)+S.warr.reduce((a,w)=>a+(w.gk==='cash'?w.gb:0),0)-S.loans.reduce((a,l)=>a+l.amt,0);
+const wip=()=>S.jobs.reduce((a,p)=>a+Math.max(0,(p.spent||0)+(p.extra||0)-p.price*(p.pays||[]).filter(x=>x.fired).reduce((b,x)=>b+(x.pct||0),0)),0);
+const netWorth=()=>wip()+S.cash+S.recv.reduce((a,r)=>a+r.amt,0)+S.claims.reduce((a,c)=>a+c.amt,0)+S.jobs.reduce((a,p)=>a+(p.pbOn==='cash'?p.pbAmt:0)+(p.dg||0),0)+S.warr.reduce((a,w)=>a+(w.gk==='cash'?w.gb:0),0)-S.loans.reduce((a,l)=>a+l.amt,0);
 const CAPITAL=[0,1000000,3600000,12000000,22500000];
 const capitalNow=()=>Math.max(S.capital||0,CAPITAL[S.tier||0]);
 // 增資：投資人依公司估值出資，換取股權；每年 1 月依上一年度獲利分紅
@@ -1003,7 +1004,7 @@ function vFirm(){
   const recv=S.recv.reduce((a,r)=>a+r.amt,0)+S.claims.reduce((a,r)=>a+r.amt,0),debt=bankUsed()+privUsed();
   return `<div class="card"><h2>${esc(S.firm)}</h2><span class="sub">負責人 ${esc(S.name)}　第 ${M.life} 段人生　${tierName()}</span>
   <div class="kv"><span>現金</span><span data-live="cash"></span><span>應收款</span><span>${W(recv)}</span><span>借款</span><span>${W(debt)}</span><span>信譽</span><span>${Math.round(S.rep)} / 100</span><span>每月管銷</span><span>${W(overhead())}</span><span>工班</span><span>${S.jobs.length} / ${S.crews} 組施工中</span><span>完成工程</span><span>${S.done} 件，累計 ${W(S.total)}</span></div>
-  ${S.crews<crewCap()?btn('hire',`再簽一組配合工班<small>可同時做 ${S.crews+1} 案，每月管銷多 1.5 萬。需要信譽 ${CREW_REP[S.crews+1]}。${hireHint()}</small>`,{o:1,dis:S.rep<CREW_REP[S.crews+1]}):`<span class="sub">${tierName()}最多配合 ${crewCap()} 組工班${(S.tier||0)<2?`；登記${TIERN[(S.tier||0)+1]}後可增加到 ${CREW_CAP[(S.tier||0)+1]} 組`:''}。</span>`}</div>`;
+  ${S.crews<crewCap()?btn('hire',`再簽一組配合工班<small>可同時做 ${S.crews+1} 案，每月管銷多 0.8 萬。需要信譽 ${CREW_REP[S.crews+1]}。${hireHint()}</small>`,{o:1,dis:S.rep<CREW_REP[S.crews+1]}):`<span class="sub">${tierName()}最多配合 ${crewCap()} 組工班${(S.tier||0)<2?`；登記${TIERN[(S.tier||0)+1]}後可增加到 ${CREW_CAP[(S.tier||0)+1]} 組`:''}。</span>`}</div>`;
 }
 // 進修課程：fee 學費、ap 行動力、days 受訓天數、yrs 需要年資、pass 評定考試基本通過率
 const COURSE={qc:{n:'公共工程品質管理訓練',fee:20000,ap:1,days:14,from:['field','safe'],d:'取得品管結業證書，可以兼任 2,000 萬以下公共工程的品管'},
@@ -1291,7 +1292,7 @@ const ACT={
  borrow:x=>{const[a,b]=x.split(',');borrow(a,+b)},
  repay:x=>repay(+x),
  skill:k=>{const l=lv0(k),c=skCost(l);if(SK[k]&&skOpen(k)&&S.sp>=c&&l<skCap()){S.sk[k]=l+1;S.sp-=c}},
- win:()=>{if(GOAL().every(x=>x[1])){S.won=true;S.tier=1;S.regT=S.t;S.decl={net:1000000,t:S.t};S.phase='win';refreshMarket();
+ win:()=>{if(!(S.tier||0)&&GOAL().every(x=>x[1])){S.won=true;S.tier=1;S.regT=S.t;S.decl={net:1000000,t:S.t};S.phase='win';refreshMarket();
    modal('公共工程怎麼投標',`<ul class="cl"><li>案源會出現<b>公共工程</b>。你看得到預算，看不到底價；標價最低、又在底價以內的廠商得標。</li><li>公告金額（150 萬）以上的標案要先繳<b>押標金</b>，開標後退還。</li><li>得標後、開工前要繳<b>履約保證金</b>（契約 10%），可以用現金或銀行保證書。</li><li>標價低於底價八成，要另繳<b>差額保證金</b>，也拿不到預付款。</li><li>機關付款不開票，但估驗、審核比較慢，驗收也比較嚴。</li><li>新登記的營造業以<b>登記資本額 100 萬</b>當作淨值，一年承攬總額不得超過淨值 20 倍，也就是 2,000 萬。之後每年 7 月以帳上淨值重新申報。</li><li>公司變大，每月管銷多 1 萬（記帳、保險、登記規費）；人員薪水另計。</li></ul>`);modal('營造業的人員規定',`<ul class="cl"><li>營造業屬於高風險事業，要有<b>職安業務主管</b>。工人未滿 30 人，老闆受訓後可以自己兼；30 人以上要聘<b>專職職安管理員</b>。</li><li>公共工程 150 萬以上要有<b>品管人員</b>（未達 2,000 萬可兼職）。老闆可以自己去受訓兼任，也可以聘品管人員，或送現場工程師去受訓。</li><li>老闆可以親自坐鎮一個工地，算 1 個派駐人力。</li><li>工程越大，建議派駐的人越多；人不夠，進度會慢、工安事故損失會變大。</li><li>這些都在「小鎮」的人員編制。</li></ul>`)}},
  win2:()=>{if(S.tier===1&&GOAL2().every(x=>x[1])){S.capital=Math.max(capitalNow(),3600000);S.tier=2;S.t2=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),3600000),t:S.t};S.phase='win';refreshMarket();
    modal('丙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 2,700 萬。案源開始出現<b>校舍整建、小型橋梁、透天住宅新建、老舊公寓整建、結構體分包</b>。</li><li>資本額 360 萬，申報淨值至少以 360 萬計，一年承攬上限 7,200 萬起。</li><li>每年 7 月底辦理<b>營造業評鑑</b>（第一、二、三級）。第三級不能承攬公共工程；第一級民間案比較容易得標。升乙等要連續 2 年第一級。</li><li>2,000 萬以上公共工程要<b>專職品管人員</b>，不能兼其他工程。</li><li>全公司工人 100 人以上，職安要再升級（遊戲中要 2 位職安管理員）。</li><li>配合工班上限 8 組，專長上限 6 級。</li></ul>`)}},
@@ -1325,7 +1326,7 @@ function migrate(){
     const back=Math.max(0,used-free);S.sk=sk;S.sp+=back;S.skv=2;S.modals=S.modals||[];S.modals.push({title:'專長改版',body:`<p>專長細分成 12 項，最高 10 級，等級上限會隨公司升級開放。</p><p>你原本分配的 <b>${back} 點</b>已經退回，請到「公司」分頁重新分配。</p>`})}
   (S.staff||[]).forEach(f=>{if(f.e===undefined){f.e=f.k==='chief'?0:1;f.y=EXP[f.e][1];f.t0=S.t}});
   (S.jobs||[]).forEach(p=>{if(!p.st){p.st=p.staff?[p.staff]:[];delete p.staff}if(p.stT&&typeof p.stT!=='object')p.stT={}});
-  if(S.bossSafe===undefined&&(S.tier||0)>=1){S.modals=S.modals||[];S.modals.push({title:'營造業的人員規定',body:'<p>新版本加入人員規定：營造業要有職安業務主管，公共工程要有品管人員，大工程要派更多人駐場。</p><p>請先到「總覽 → 人員編制」讓老闆去上丙種職安業務主管訓練，否則新工程不能開工。</p>'})}
+  if(S.bossSafe===undefined&&(S.tier||0)>=1){S.modals=S.modals||[];S.modals.push({title:'營造業的人員規定',body:'<p>新版本加入人員規定：營造業要有職安業務主管，公共工程要有品管人員，大工程要派更多人駐場。</p><p>請先到「公司 → 人員編制」讓老闆去上丙種職安業務主管訓練，否則新工程不能開工。</p>'})}
   if(S.pe&&S.peT===undefined)S.peT=S.t;
   if((S.tier||0)>=2&&S.t2===undefined){S.t2=S.t;if(S.decl)S.decl.net=Math.max(S.decl.net,3600000)}
   if((S.tier||0)>=1&&!S.decl)S.decl={net:Math.max(1000000,Math.round(netWorth())),t:S.t};
