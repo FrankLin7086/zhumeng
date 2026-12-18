@@ -21,6 +21,11 @@
 }
 *{box-sizing:border-box}
 a.btn{text-decoration:none;display:inline-block;text-align:center}
+.zj{display:inline-flex;align-items:center;gap:6px}.zj .zjt{display:flex;flex-direction:column;line-height:1}.zj .zjt b{font-family:"Noto Sans TC","PingFang TC",sans-serif;font-weight:900;letter-spacing:.04em}.zj .zjt span{letter-spacing:.35em;margin-top:3px}
+.splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s}.splash.out{opacity:0}
+.splash::before{content:"";position:absolute;inset:18px;border:3px double var(--ink);pointer-events:none}
+.sp-in{display:flex;flex-direction:column;align-items:center;gap:14px}.sp-rule{width:180px;border-top:3px double var(--ink)}.sp-t{font-family:var(--display);font-weight:900;font-size:48px;letter-spacing:.2em;padding-left:.2em}.sp-s{font-size:14px}
+.sp-by{position:absolute;bottom:60px;display:flex;flex-direction:column;align-items:center;gap:6px}.sp-by>span{font-size:11px;color:var(--mute);letter-spacing:.3em}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -778,6 +783,10 @@ function art(kind,prog){
   return `<svg class="art" viewBox="0 0 120 64" role="img" aria-label="工地進度 ${g}%">${b}<path d="M6 58H114" stroke="var(--ink)" stroke-width="2"/></svg>`;
 }
 const btn=(a,label,o={})=>`<button class="btn${o.o?' o':''}" data-a="${a}"${o.arg!=null?` data-x="${esc(o.arg)}"`:''}${o.dis?' disabled':''}>${label}</button>`;
+function zhujiLogo(ink,size){const c=ink?{d:'#b9b4a6',a:'#1c2b33',b:'#f4f1e8',t:'#1c2b33',s:'#4a5a62'}:{d:'#c5cdd9',a:'#FF6A2B',b:'#fffdf6',t:'#0F2742',s:'#5a6b80'};
+  return `<span class="zj" role="img" aria-label="築記"><svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${[[18,18],[50,18],[50,50],[82,50],[18,82],[82,82]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7.5" fill="${c.d}"/>`).join('')}<polyline points="18,50 50,82 82,18" fill="none" stroke="${c.a}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="50" r="10" fill="${c.a}"/><circle cx="50" cy="82" r="10" fill="${c.a}"/><circle cx="82" cy="18" r="11.5" fill="${c.b}" stroke="${c.a}" stroke-width="6"/><circle cx="82" cy="18" r="3" fill="${c.a}"/></svg><span class="zjt"><b style="color:${c.t};font-size:${Math.round(size*.62)}px">築記</b><span style="color:${c.s};font-size:${Math.max(8,Math.round(size*.22))}px">ZHUJI</span></span></span>`}
+function vAbout(){return `<div class="card"><h2>關於</h2><div class="row" style="justify-content:space-between;align-items:center">${zhujiLogo(false,34)}<span class="sub" style="text-align:right">版本 ${VERSION}<br>搶先版</span></div><span class="sub">《築夢人生》由築記出品。築記是給營造廠用的工地回報與施工日誌服務。</span></div>`}
+function splash(){try{if(window.__splashed)return;window.__splashed=1;const d=document.createElement('div');d.className='splash';d.innerHTML=`<div class="sp-in"><div class="sp-rule"></div><div class="sp-t">築夢人生</div><div class="sp-rule"></div><div class="sp-s">從工程行，一路做到甲等綜合營造業</div></div><div class="sp-by"><span>出品</span>${zhujiLogo(true,40)}</div>`;document.body.appendChild(d);const go=()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)};d.addEventListener('click',go);setTimeout(go,1800)}catch(e){}}
 function vTut(){
   const i=S.tut;
   if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).map(([k,o])=>btn('tutStart',`${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}</small>`,{arg:k,o:1})).join('')}</div></div>`;
@@ -974,7 +983,7 @@ function vLife(){
   <div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置的瀏覽器裡。換裝置或怕遺失，請複製存檔碼保存。版本 ${VERSION}</span>
   <div class="row">${btn('export','產生存檔碼',{o:1})}${btn('import','讀取下方存檔碼',{o:1})}</div><textarea id="io" aria-label="存檔碼" placeholder="存檔碼會出現在這裡；要讀取時把存檔碼貼在這裡"></textarea>${ioMsg?`<div class="alert">${ioMsg}</div>`:''}</div>
   ${vFeedback()}
-  ${DEV?`<div class="card"><h2>開發測試用</h2><span class="sub">網址加上 ?dev=1 才會出現。直接跳過時間，用來快速看後面的內容。</span>${ffBar()}${(S.tier||0)<4?btn('cheatTier',`直接升到${TIERN[(S.tier||0)+1]}<small>測試用：補足資金、信譽和證照，馬上看下一階段的內容</small>`,{o:1}):''}</div>`:''}<div class="card"><h2>重新開始</h2><div class="row">${btn('reset',resetArm?'再按一次確認清除':'清除全部進度重來',{o:1})}</div></div>`;
+  ${vAbout()}${DEV?`<div class="card"><h2>開發測試用</h2><span class="sub">網址加上 ?dev=1 才會出現。直接跳過時間，用來快速看後面的內容。</span>${ffBar()}${(S.tier||0)<4?btn('cheatTier',`直接升到${TIERN[(S.tier||0)+1]}<small>測試用：補足資金、信譽和證照，馬上看下一階段的內容</small>`,{o:1}):''}</div>`:''}<div class="card"><h2>重新開始</h2><div class="row">${btn('reset',resetArm?'再按一次確認清除':'清除全部進度重來',{o:1})}</div></div>`;
 }
 function vGoal2(){
   if(S.tier>=4){if(S.ended)return `<div class="card"><h2>終章已完成</h2><span class="sub">你可以繼續經營，或在下面的人生年表回顧這一路。</span></div>`;const g=GOAL5(),ok=g.every(x=>x[1]);return `<div class="card"><h2>終章：築夢</h2><span class="sub">甲等綜合營造業不限工程規模，單案上限是資本額的 10 倍（目前 ${W(jobLimit())}）。完成下面的目標，就寫下這段人生的結局。</span><ul class="cl">${g.map(x=>`<li class="${x[1]?'pos':''}">${x[1]?'已達成':'未達成'}：${x[0]}</li>`).join('')}</ul>${btn('win5','寫下結局',{dis:!ok})}</div>`}
@@ -1131,7 +1140,7 @@ function start(hot){
   if(hot&&hot.S&&(!d||!d.S||hot.S.last>=d.S.last))d=hot;
   if(d&&d.S&&d.M){M=d.M;S=d.S;migrate();if(S.phase!=='tut')betaWelcome()}else newRun(false);
   try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>({M,S}))}catch(e){}
-  tick();setInterval(tick,500);setInterval(save,10000);
+  splash();tick();setInterval(tick,500);setInterval(save,10000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else tick()});
 }
 window.__g={get S(){return S},get M(){return M},advance,ACT};
