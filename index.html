@@ -169,7 +169,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.8.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.9.0';
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
 const SK={bargain:['議價','材料與分包成本降低'],fin:['財務','借款利率、貼現息較低，收款較快'],biz:['業務','案源較多，私人案較容易得標'],pr:['公關','鄰居、業主、民代類事件較好處理'],
@@ -177,7 +177,11 @@ const SK={bargain:['議價','材料與分包成本降低'],fin:['財務','借款
  law:['法規','合約糾紛、許可、展延較有利'],doc:['文書','請款較少退件，紀錄完整度起點較高'],lead:['帶人','工班較不會被挖角，現場人員效率較高'],net:['人脈','上包交情累積較快，銀行額度較高']};
 const SKC=[['經營',['bargain','fin','biz','pr']],['工程',['est','site','safety','qc']],['行政',['law','doc']],['人',['lead','net']]];
 const SKCAP=[3,4,6,8,10],skCap=()=>SKCAP[S.tier||0],skCost=l=>l<3?1:l<6?2:3;
-const ORIGIN={master:['工地師傅','site','從小跟著爸爸跑工地，手上功夫紮實。'],sales:['業務','pr','嘴甜腿勤，誰都聊得起來。'],acct:['會計','fin','看得懂報表，也看得懂老闆的臉色。'],civil:['土木系畢業','est','圖說和數量計算難不倒你。']};
+const ORIGIN={master:['工地師傅','site','從小跟著爸爸跑工地，手上功夫紮實。'],sales:['業務','pr','嘴甜腿勤，誰都聊得起來。'],acct:['會計','fin','看得懂報表，也看得懂老闆的臉色。'],civil:['土木系畢業','est','圖說和數量計算難不倒你。'],
+ heir:['營造廠二代','fin','爸爸把公司的名聲和一筆錢交給你，也把一群老臣交給你。',1,'起始資金 +60 萬、信譽 +8；每月管銷 +1 萬'],
+ exrival:['從鐵算盤出來的人','bargain','在金少東手下做了八年，你知道低價搶標是怎麼賠錢的。',1,'起始信譽 +5；四家上包交情從「熟」開始；多 1 點專長點數']};
+const ENDS=['🔥 浴火重生','🏅 金質獎常勝軍','🏯 獨資的百年老店','🤝 眾人的集團','🏗️ 白手起家的營造集團'];
+const perkCap=()=>(M.ends||[]).length?3:2;
 const PERKS=[{id:'save',n:'私房錢',d:'起始資金多 8 萬',c:3},{id:'old',n:'老客戶還記得你',d:'起始信譽 +8',c:3},{id:'bank',n:'銀行老交情',d:'銀行利率打九折',c:4},{id:'crew',n:'老班底相挺',d:'施工品質 +3',c:4},{id:'est',n:'吃過虧',d:'估算起始 +1 級',c:5}];
 const TYPES={
  sub_wall:{n:'外牆防水分包',own:'sub',amt:[20,80],dur:[20,50],m:[8,12],art:'wall'},
@@ -453,8 +457,10 @@ function beginPlay(){
   S.cash=400000+S.tadj.cash+(perk('save')?80000:0);
   S.rep=30+S.tadj.rep+(perk('old')?8:0);
   if(S.origin)S.sk[ORIGIN[S.origin][1]]=1;
+  if(S.origin==='heir'){S.cash+=600000;S.rep+=8;S.ohx+=10000}
+  if(S.origin==='exrival'){S.rep+=5;UPPER.forEach(n=>S.rel[n]=60)}
   if(perk('est'))S.sk.est=Math.min(3,S.sk.est+1);
-  S.sp=1;S.peak=S.cash;refreshMarket();
+  S.sp=S.origin==='exrival'?2:1;S.peak=S.cash;refreshMarket();
   log(`${S.firm} 開張。資金 ${W(S.cash)}，一組工班（阿坤師）。`);
   modal('工程行開張',`${say('kun','老闆，招牌掛好了！先去「接案」找個好做的案子，<b>🔰 新手好案</b>付款快、比較好賺。')}<p>你有 <b>${W(S.cash)}</b> 的資金，和願意跟著你的阿坤師。</p><ul class="cl"><li>先到「接案」報價，接下第一個案子。</li><li>工程做到請款點時，要到「財務」<b>送件請款</b>，對方才會付錢。</li><li>每個案子的付款條件不同。<b>有沒有預付款或訂金</b>，決定你要墊多少錢，接案前先看「大約要墊」。</li><li>每月月底要付固定管銷 ${W(overhead())}。</li><li>現金低於零超過 10 天就會跳票破產。</li><li>開著遊戲時，大約 20 秒過一天；有事件等你決定時時間會停住。關掉遊戲後工程照慢速繼續（現實 1 天約 1 個月，最多累計 48 小時）。</li><li>其他功能會隨著你完成案子一個個開放。</li></ul><p>你有 1 點專長點數，到「公司」分頁分配。</p><p class="sub">目前是搶先版，會持續更新。遇到問題可以到「公司」分頁回報；換手機前請先產生存檔碼。</p>`);
 }
@@ -950,7 +956,7 @@ function vAbout(){return `<div class="card"><h2>關於</h2><div class="row" styl
 function splash(){try{if(window.__splashed)return;window.__splashed=1;const d=document.createElement('div');d.className='splash';d.innerHTML=`<div class="sp-in"><div class="sp-rule"></div><div class="sp-t">築夢人生</div><div class="sp-rule"></div><div class="sp-s">從工程行，一路做到甲等綜合營造業</div></div><div class="sp-by"><span>出品</span>${zhujiLogo(true,40)}</div>`;document.body.appendChild(d);const go=()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)};d.addEventListener('click',go);setTimeout(go,1800)}catch(e){}}
 function vTut(){
   const i=S.tut;
-  if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).map(([k,o])=>btn('tutStart',`${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}</small>`,{arg:k,o:1})).join('')}</div></div>`;
+  if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).filter(([k,o])=>!o[3]||(M.ends||[]).length).map(([k,o])=>btn('tutStart',`${o[3]?'🆕 ':''}${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}${o[4]?'；'+o[4]:''}</small>`,{arg:k,o:1})).join('')}</div></div>`;
   if(i===TUT.length-1)return `<div class="card"><h2>自立門戶</h2><p class="story">阿坤師把工具箱放上你的機車：「你出來做，我跟你。」\n\n你去辦了商業登記。工程行只能做分包和私人小修繕；三年的施工經驗，是日後申請土木包工業的資格。</p><label for="firm">工程行的名字</label><input type="text" id="firm" maxlength="12" value="${esc(S.name)}工程行">${btn('tutFinish','開張')}</div>`;
   const sc=TUT[i];
   return `<div class="card"><span class="chip">第一章　${i} / ${TUT.length-2}</span><h2>${sc.t}</h2><p class="story">${sc.x(S)}</p>${S.tutR?`<div class="alert story">${S.tutR}</div>${btn('tutNext','繼續')}`:`<div class="stack">${sc.ch.map((c,k)=>btn('tutPick',c.l,{arg:k,o:1})).join('')}</div>`}</div>`;
@@ -1056,7 +1062,8 @@ const SCENE={
 function sceneModal(id){const [t,x,tier]=SCENE[id];if(id==='staff1')S.kunElder=1;modal(t,`<div class="scene">${tier!=null?hqSVG(tier,true):`<svg viewBox="0 0 360 230" class="sceneart">${townSVG().svg.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`}</div><p class="story">${x}</p>${say('kun',kunCheer())}<p class="sub">成就 ${(S.ach||[]).length} / ${ACH.length}</p>`)}
 function checkAch(){if(!S||S.phase!=='play')return;if(!S.ach){S.ach=ACH.filter(x=>{try{return x[3]()}catch(e){return false}}).map(x=>x[0]);return}for(const [id,ic,n,f] of ACH){if(S.ach.includes(id))continue;let ok=false;try{ok=f()}catch(e){}if(ok){S.ach.push(id);if(SCENE[id])sceneModal(id);else modal(`${ic} 達成：${n}`,`${say('kun',kunCheer())}<p class="sub">成就 ${S.ach.length} / ${ACH.length}，到「公司」分頁看全部。</p>`);log(`達成成就：${n}`)}}}
 function nextAch(){S.ach=S.ach||[];return ACH.find(a=>!S.ach.includes(a[0]))}
-function vAch(){S.ach=S.ach||[];return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🏆 成就</h2><span class="sub">${S.ach.length} / ${ACH.length}</span></div><div class="achs">${ACH.map(a=>`<span class="${S.ach.includes(a[0])?'on':''}" title="${a[2]}"><i>${a[1]}</i>${a[2]}</span>`).join('')}</div></div>`}
+function vEnds(){const e=M.ends||[];return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🎬 結局收集</h2><span class="sub">${e.length} / ${ENDS.length}</span></div><div class="gl">${ENDS.map(x=>`<span class="${e.includes(x)?'pos':''}">${e.includes(x)?'✅ '+x:'⬜ ？？？'}</span>`).join('')}</div><span class="sub">每一段人生走到終章，會依你的經營方式得到一種結局。${e.length?'你已經解鎖新出身，開新人生時可以選。':'看過任何一個結局，就能解鎖兩個新出身。'}</span>${S.ended?btn('toEnd','回到結局畫面（可以交棒退休）',{o:1}):''}</div>`}
+function vAch(){S.ach=S.ach||[];return vEnds()+`<div class="card"><div class="row" style="justify-content:space-between"><h2>🏆 成就</h2><span class="sub">${S.ach.length} / ${ACH.length}</span></div><div class="achs">${ACH.map(a=>`<span class="${S.ach.includes(a[0])?'on':''}" title="${a[2]}"><i>${a[1]}</i>${a[2]}</span>`).join('')}</div></div>`}
 function vER(){const fc=forecast(),need=Math.max(100000,Math.ceil((-Math.min(fc.min,S.cash))/100000)*100000+100000),t=S.tier||0;
   const opts=[`<li><b>民間借款</b>：馬上拿到錢，但利息高、三個月要還（財務分頁）。</li>`,`<li><b>手上的支票先貼現</b>：提早拿到錢，付一點貼現息（財務分頁）。</li>`];
   if((S.purse||0)>=100000)opts.push(`<li><b>老闆自己掏錢借公司</b>：個人存款 ${W(S.purse)}，不計息（公司分頁）。</li>`);
@@ -1326,9 +1333,9 @@ function vGoal2(){
   ${btn('win2','申請丙等綜合營造業登記',{dis:!ok})}</div>`;
 }
 function vBust(){
-  const full=M.perks.length>=2;
+  const full=M.perks.length>=perkCap();
   return `<div class="card"><h2>跳票了</h2><p class="story">票軋不過來的那天，你把鐵門拉下。${esc(S.firm)}撐了 ${Math.floor(S.t/30)} 個月，做完 ${S.done} 件工程。\n\n阿坤師說：「人還在，手藝還在，再來就好。」</p><p>這段人生讓你得到 <b>${S.bustGain}</b> 點人生閱歷，目前共 <b>${M.pts}</b> 點。</p></div>
-  <div class="card"><h2>帶著經驗重來</h2><span class="sub">最多帶 2 項，買了就永久保留。${full?'已經帶滿 2 項。':''}</span><div class="stack">${PERKS.map(p=>M.perks.includes(p.id)?`<div class="row"><span class="chip g">已擁有</span><span>${p.n}：${p.d}</span></div>`:btn('perk',`${p.n}（${p.c} 點）<small>${p.d}</small>`,{arg:p.id,o:1,dis:full||M.pts<p.c})).join('')}</div>${btn('again','東山再起')}</div>`;
+  <div class="card"><h2>帶著經驗重來</h2><span class="sub">最多帶 ${perkCap()} 項，買了就永久保留。${full?`已經帶滿 ${perkCap()} 項。`:''}</span><div class="stack">${PERKS.map(p=>M.perks.includes(p.id)?`<div class="row"><span class="chip g">已擁有</span><span>${p.n}：${p.d}</span></div>`:btn('perk',`${p.n}（${p.c} 點）<small>${p.d}</small>`,{arg:p.id,o:1,dis:full||M.pts<p.c})).join('')}</div>${btn('again','東山再起')}</div>`;
 }
 function endingOf(){const own=S.own??1,h=(S.hist||[]),aq=(S.comp||[]).length?(S.comp||[]).slice(-60).reduce((a,c)=>a+c.q,0)/Math.min(60,(S.comp||[]).length):0,debt=(S.loans||[]).reduce((a,l)=>a+l.amt,0),busts=(M.lives||[]).filter(l=>/破產|倒閉/.test(l.end||'')).length;
   if(busts>=1)return ['🔥 浴火重生','你倒過，而且不只一次站起來。業界後輩最愛聽你講的，不是怎麼蓋大樓，而是公司跳票那天晚上你在想什麼。'];
@@ -1336,7 +1343,11 @@ function endingOf(){const own=S.own??1,h=(S.hist||[]),aq=(S.comp||[]).length?(S.
   if(own>=.9&&debt<=0)return ['🏯 獨資的百年老店','沒有股東、沒有負債，公司每一塊磚都是你自己的。有人說你太保守，你說這樣晚上睡得著。'];
   if(own<.6)return ['🤝 眾人的集團','你把股份分給了投資人和夥伴，換來更快的成長。董事會上你不再是唯一說話的人，但公司也不再只靠你一個人。'];
   return ['🏗️ 白手起家的營造集團','從一組工班、一台二手貨車開始，一步一步走到今天。這條路沒有捷徑，你每一步都踩得很實。']}
-function vWin(){if(S.ended)return `<div class="card"><h2>築夢人生</h2><p class="story">開幕典禮那天，你站在一棟自己蓋起來的大樓前面。\n\n二十幾年前，你在外牆施工架上跟著阿坤師學怎麼抓水平；後來開了工程行，接過漏水修繕、側溝、校舍，也熬過現金卡死、驗收被挑、颱風前一晚的施工架。\n\n${esc(S.firm)}現在是甲等綜合營造業。工地裡有幾百個人在上班，他們有的跟你一樣，剛從工地助理做起。</p><div class="kv"><span>經營時間</span><span>${Math.floor(S.t/360)} 年 ${Math.floor(S.t%360/30)} 個月</span><span>完成工程</span><span>${S.done} 件（公共工程 ${S.pubDone||0} 件）</span><span>累計完工</span><span>${W(S.total)}</span><span>資本額</span><span>${W(capitalNow())}</span><span>你的持股</span><span>${((S.own??1)*100).toFixed(1)}%</span><span>信譽</span><span>${Math.round(S.rep)}</span></div>${(()=>{const e=S.endType||endingOf();return `<div class="goal"><b>你的結局：${e[0]}</b><span>${e[1]}</span></div>`})()}<p class="sub">結局一共有五種，看的是你怎麼把公司帶到這裡：品質、持股、負債，還有跌倒過幾次。</p><p class="sub">恭喜完成《築夢人生》的終章。你可以繼續經營，也歡迎把這一路的心得告訴開發者。</p>${btn('cont','繼續經營')}</div>`;
+function retireGain(){return 8+Math.floor((S.ach||[]).length/2)+((M.ends||[]).length>=2?2:0)}
+function vRetire(){const full=M.perks.length>=perkCap();
+  return `<div class="card"><h2>🌅 交棒</h2><p class="story">你把辦公室的鑰匙交給接班人，最後一次走過每一個工地。\n\n${esc(S.firm)}會繼續蓋下去。而在另一個地方，有個年輕人正要踏進他的第一個工地。</p><p>這段人生讓你得到 <b>${S.retGain}</b> 點人生閱歷，目前共 <b>${M.pts}</b> 點。</p><div class="goal"><b>結局收集 ${(M.ends||[]).length} / ${ENDS.length}</b><div class="gl">${ENDS.map(e=>`<span class="${(M.ends||[]).includes(e)?'pos':''}">${(M.ends||[]).includes(e)?'✅':'⬜'} ${(M.ends||[]).includes(e)?e:'？？？'}</span>`).join('')}</div></div></div>
+  <div class="card"><h2>帶著經驗開始新人生</h2><span class="sub">看過結局後可以帶 3 項，並解鎖兩個新出身。${full?'已經帶滿。':''}</span><div class="stack">${PERKS.map(p=>M.perks.includes(p.id)?`<div class="row"><span class="chip g">已擁有</span><span>${p.n}：${p.d}</span></div>`:btn('perk',`${p.n}（${p.c} 點）<small>${p.d}</small>`,{arg:p.id,o:1,dis:full||M.pts<p.c})).join('')}</div>${btn('again2','開始新的人生（重新選出身）')}</div>`}
+function vWin(){if(S.ended)return `<div class="card"><h2>築夢人生</h2><p class="story">開幕典禮那天，你站在一棟自己蓋起來的大樓前面。\n\n二十幾年前，你在外牆施工架上跟著阿坤師學怎麼抓水平；後來開了工程行，接過漏水修繕、側溝、校舍，也熬過現金卡死、驗收被挑、颱風前一晚的施工架。\n\n${esc(S.firm)}現在是甲等綜合營造業。工地裡有幾百個人在上班，他們有的跟你一樣，剛從工地助理做起。</p><div class="kv"><span>經營時間</span><span>${Math.floor(S.t/360)} 年 ${Math.floor(S.t%360/30)} 個月</span><span>完成工程</span><span>${S.done} 件（公共工程 ${S.pubDone||0} 件）</span><span>累計完工</span><span>${W(S.total)}</span><span>資本額</span><span>${W(capitalNow())}</span><span>你的持股</span><span>${((S.own??1)*100).toFixed(1)}%</span><span>信譽</span><span>${Math.round(S.rep)}</span></div>${(()=>{const e=S.endType||endingOf();return `<div class="goal"><b>你的結局：${e[0]}</b><span>${e[1]}</span></div>`})()}<p class="sub">結局一共有五種，看的是你怎麼把公司帶到這裡：品質、持股、負債，還有跌倒過幾次。</p><p class="sub">恭喜完成《築夢人生》的終章。你可以繼續經營，也歡迎把這一路的心得告訴開發者。</p>${btn('cont','繼續經營')}${S.retArm?`<div class="alert">交棒之後，這間公司的進度會結束，只留在人生年表。確定嗎？</div>${btn('retire','確定交棒，開始新的人生')}`:btn('retireAsk','🌅 交棒退休，開始新的人生<small>得到人生閱歷、解鎖新出身，挑戰其他結局</small>',{o:1})}</div>`;
 if(S.tier>=4)return `<div class="card"><h2>甲等綜合營造業登記核准</h2><p class="story">三年乙等的業績、三億元的竣工證明、三張第一級的評鑑通知。國土管理署的公文寄到的那天，你把它裱框掛在辦公室。\n\n${esc(S.firm)}從此不限工程規模，只看資本額。</p><div class="kv"><span>經營時間</span><span>${Math.floor(S.t/30)} 個月</span><span>累計完工</span><span>${W(S.total)}</span><span>信譽</span><span>${Math.round(S.rep)}</span></div><p>最後一段路：完成一件 5 億以上的指標工程，把公司做成真正的大營造廠。</p>${btn('cont','開始承攬')}</div>`;
 if(S.tier>=3)return `<div class="card"><h2>乙等綜合營造業登記核准</h2><p class="story">三年的業績、兩億元的竣工證明、兩張第一級的評鑑通知，一起送進了國土管理署。\n\n從工地助理到乙等營造廠，${esc(S.firm)}走了 ${Math.floor(S.t/360)} 年。</p><div class="kv"><span>經營時間</span><span>${Math.floor(S.t/30)} 個月</span><span>完成工程</span><span>${S.done} 件（公共工程 ${S.pubDone||0} 件）</span><span>累計承攬</span><span>${W(S.total)}</span><span>信譽</span><span>${Math.round(S.rep)}</span></div><p>案源裡開始出現九千萬以下的大型建案，5,000 萬以上要派駐工地主任。</p>${btn('cont','開始承攬')}</div>`;
 if(S.tier>=2)return `<div class="card"><h2>丙等綜合營造業登記核准</h2><p class="story">技師的執業執照、360 萬的資本額證明，一起送進了審查。\n\n${esc(S.firm)}換了新的招牌。你想起當年跟著阿坤師在外牆施工架上的日子。</p><div class="kv"><span>經營時間</span><span>${Math.floor(S.t/30)} 個月</span><span>完成工程</span><span>${S.done} 件（公共工程 ${S.pubDone||0} 件）</span><span>累計承攬</span><span>${W(S.total)}</span><span>信譽</span><span>${Math.round(S.rep)}</span></div><p>案源裡開始出現兩千多萬的大案子，也開始有每年一次的營造業評鑑。</p>${btn('cont','開始承攬')}</div>`;
@@ -1364,7 +1375,7 @@ function render(){
   dirty=false;const main=document.getElementById('main'),tabs=document.getElementById('tabs');
   const io=document.getElementById('io'),ioVal=io?io.value:'';
   let h;
-  if(S.phase==='tut')h=vTut();else if(S.phase==='bust')h=vBust();else if(S.phase==='win')h=vWin();
+  if(S.phase==='tut')h=vTut();else if(S.phase==='bust')h=vBust();else if(S.phase==='win')h=vWin();else if(S.phase==='retire')h=vRetire();
   else h={home:vHome,market:vMarket,work:vWork,fin:vFin,life:vLife}[tab]();
   main.innerHTML=h;
   const io2=document.getElementById('io');if(io2&&ioVal)io2.value=ioVal;
@@ -1441,13 +1452,17 @@ const ACT={
  win2:()=>{if(S.tier===1&&GOAL2().every(x=>x[1])){S.capital=Math.max(capitalNow(),3600000);S.tier=2;S.t2=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),3600000),t:S.t};S.phase='win';refreshMarket();
    modal('丙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 2,700 萬。案源開始出現<b>校舍整建、小型橋梁、透天住宅新建、老舊公寓整建、結構體分包</b>。</li><li>資本額 360 萬，申報淨值至少以 360 萬計，一年承攬上限 7,200 萬起。</li><li>每年 7 月底辦理<b>營造業評鑑</b>（第一、二、三級）。第三級不能承攬公共工程；第一級民間案比較容易得標。升乙等要連續 2 年第一級。</li><li>2,000 萬以上公共工程要<b>專職品管人員</b>，不能兼其他工程。</li><li>全公司工人 100 人以上，職安要再升級（遊戲中要 2 位職安管理員）。</li><li>配合工班上限 8 組，專長上限 6 級。</li></ul>`)}},
  win4:()=>{if(S.tier===3&&GOAL4().every(x=>x[1])){S.capital=Math.max(capitalNow(),22500000);S.tier=4;S.t4=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),22500000),t:S.t};S.phase='win';refreshMarket();modal('甲等綜合營造業的新規則',`<ul class="cl"><li>不限工程規模，<b>單案上限是資本額的 10 倍</b>。想接更大的案子，就要增資。</li><li>案源出現<b>捷運車站、醫院大樓、高科技商辦、高科技廠房、造鎮型集合住宅</b>（後兩種要信譽 80、85）。</li><li>2 億以上公共工程要有 <b>2 位專職品管</b>。工人 300 人、500 人以上，職安人員要再增加。</li><li>評鑑第一級的門檻提高為近一年完工 5 億。</li><li>工班上限 12 組，專長上限 10 級。</li></ul>`)}},
- win5:()=>{if(S.tier===4&&!S.ended&&GOAL5().every(x=>x[1])){S.ended=true;S.phase='win';S.endType=endingOf();M.lives.push({n:M.life,firm:S.firm,months:Math.floor(S.t/30),done:S.done,peak:S.peak,end:'完成終章：'+S.endType[0]})}},
+ win5:()=>{if(S.tier===4&&!S.ended&&GOAL5().every(x=>x[1])){S.ended=true;S.phase='win';S.endType=endingOf();M.ends=M.ends||[];if(!M.ends.includes(S.endType[0]))M.ends.push(S.endType[0]);M.lives.push({n:M.life,firm:S.firm,months:Math.floor(S.t/30),done:S.done,peak:S.peak,end:'完成終章：'+S.endType[0]})}},
  win3:()=>{if(S.tier===2&&GOAL3().every(x=>x[1])){S.phase='win';S.capital=Math.max(capitalNow(),12000000);S.tier=3;S.t3=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),12000000),t:S.t};refreshMarket();modal('乙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 9,000 萬。案源開始出現<b>公共圖書館、道路拓寬、集合住宅、廠房、大型建案結構分包</b>。</li><li>承攬金額 5,000 萬以上，施工期間要派駐<b>工地主任</b>，而且不能兼其他工地。</li><li>工地越大，建議派駐人力越多（最多 3 人）；大案也開始出現混凝土試體、模板支撐、開挖鄰損等事件。</li><li>評鑑第一級的門檻提高為近一年完工 1.5 億。</li><li>工班上限 10 組，專長上限 8 級。</li></ul>`);S.phase='win'}},
  hirePE:()=>{if(!S.pe&&S.rep>=50&&S.cash>=peFee()){S.pe=true;S.peT=S.t;S.cash-=peFee();log(`聘請一位土木技師擔任專任工程人員，付證照費 ${W(peFee())}。`)}},
  pbid:x=>{const[a,b,c]=x.split(',');const j=S.mkt.find(q=>q.id===+a);if(j&&c!=='go'&&pol().minM){const r=+b.slice(1)/100,m=Math.round((r-(1-j.m/100))/r*100);if(m<pol().minM)return modal('低於公司毛利目標',`${say('mei',`老闆，投 ${b.slice(1)}% 預估毛利只有約 ${m}%，低於公司方針的 ${pol().minM}%。`)}<p>要例外投標嗎？</p>${btn('pbid','例外投標',{arg:x+',go'})}`)}S.modals=S.modals.filter(q=>q.title!=='低於公司毛利目標');bidPub(+a,b)},
  pbond:x=>{const[a,b]=x.split(',');const p=S.jobs.find(j=>j.id===+a);if(p&&p.phase==='proc')p.pb=b},
- cont:()=>{S.phase='play';S.last=Date.now()},
- perk:id=>{const p=PERKS.find(x=>x.id===id);if(p&&M.pts>=p.c&&M.perks.length<2&&!M.perks.includes(id)){M.pts-=p.c;M.perks.push(id)}},
+ cont:()=>{S.retArm=0;S.phase='play';S.last=Date.now()},
+ perk:id=>{const p=PERKS.find(x=>x.id===id);if(p&&M.pts>=p.c&&M.perks.length<perkCap()&&!M.perks.includes(id)){M.pts-=p.c;M.perks.push(id)}},
+ toEnd:()=>{S.phase='win'},
+ retireAsk:()=>{S.retArm=1},
+ retire:()=>{if(!S.ended)return;const g=retireGain();M.pts+=g;S.retGain=g;S.retArm=0;const l=M.lives[M.lives.length-1];if(l&&l.n===M.life)l.end+='，交棒退休';S.phase='retire';S.modals=[]},
+ again2:()=>{M.life++;newRun(false);tab='home'},
  again:()=>{M.life++;newRun(true,{name:S.name,firm:S.firm,origin:S.origin});tab='home'},
  ff:x=>{let left=+x;while(left>0&&S.phase==='play'&&!S.modals.length&&!blocked()){advance(.25,false);left-=.25}},
  reset:()=>{if(!resetArm){resetArm=true;return}resetArm=false;M={lives:[],pts:0,perks:[],life:1};newRun(false);tab='home'},
