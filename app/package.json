@@ -1,0 +1,16 @@
+{
+  "name": "zhumeng-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "copy-web": "rm -rf www && mkdir -p www && cp ../index.html ../manifest.webmanifest ../privacy.html www/ && cp -r ../icons www/",
+    "sync": "npm run copy-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  }
+}
