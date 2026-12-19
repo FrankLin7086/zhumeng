@@ -171,7 +171,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.1';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.2';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -716,7 +716,7 @@ function bidPub(id,k){if(cashBlock())return;S._low=+String(k).slice(1)<=85;
   tab='work';dirty=true;
 }
 const extChance=p=>Math.min(.95,.3+(p.rec??30)*.006+.08*lv('law'));
-function extend(id){const p=S.jobs.find(x=>x.id===id);if(!p||!(p.ext>0))return;const n=p.ext,ok=Math.random()<extChance(p);p.ext=0;if(ok){p.deadline+=n;log(`「${p.name}」工期展延 ${n} 天核准。`);modal('展延核准',`<p>你附上日誌和照片，說明這 ${n} 天不是你造成的。對方同意展延，期限往後 ${n} 天。</p>`)}else{log(`「${p.name}」展延申請被駁回。`);modal('展延被駁回',`<p>對方說：「你說下雨、說變更，證據呢？」紀錄不夠完整，申請沒有過。</p><p class="sub">紀錄完整度和法規專長會提高成功機會。</p><p class="sub">現實中，日誌和照片就是展延的證據。${zjLink('extdeny','築記可以幫工地每天留下這些紀錄 →')}</p>`)}}
+function extend(id){const p=S.jobs.find(x=>x.id===id);if(!p||!(p.ext>0))return;const n=p.ext,ok=Math.random()<extChance(p);p.ext=0;if(ok){p.deadline+=n;log(`「${p.name}」工期展延 ${n} 天核准。`);modal('展延核准',`<p>你附上日誌和照片，說明這 ${n} 天不是你造成的。對方同意展延，期限往後 ${n} 天。</p>`)}else{log(`「${p.name}」展延申請被駁回。`);modal('展延被駁回',`<p>對方說：「你說下雨、說變更，證據呢？」紀錄不夠完整，申請沒有過。</p><p class="sub">紀錄完整度和法規專長會提高成功機會。</p><p class="sub">現實中，日誌和照片就是展延的證據。${zjLink('ext_reject','築記可以幫工地每天留下這些紀錄 →')}</p>`)}}
 const CREWS={std:['熟的工班','阿坤師帶隊，照行情價。'],cheap:['便宜的新工班','成本少 6%，品質 −8，比較容易出包。'],self:['自己帶點工','成本少 10%，要花 2 點行動力盯場。']};
 const MATS={batch:['分批叫料','用多少叫多少，遇到漲價要吸收。'],bulk:['一次買足','先付三成料款，成本再少 2%，不怕漲價。']};
 function startWork(id){
@@ -1036,9 +1036,10 @@ function art(kind,prog){
   return `<svg class="art" viewBox="0 0 120 64" role="img" aria-label="工地進度 ${g}%">${b}<path d="M6 58H114" stroke="var(--ink)" stroke-width="2"/></svg>`;
 }
 const btn=(a,label,o={})=>`<button class="btn${o.o?' o':''}" data-a="${a}"${o.arg!=null?` data-x="${esc(o.arg)}"`:''}${o.dis?' disabled':''}>${label}</button>`;
-// 築記導流：一律連官網（不連 app.zhuji.tw 登入頁）。介紹頁 zhuji.tw/play 上線後只改 ZJ_BASE。
-const ZJ_BASE='https://zhuji.tw/';
-const zjUrl=c=>`${ZJ_BASE}?utm_source=game&utm_medium=zhumeng&utm_campaign=zhumeng_${VERSION.replace(/\./g,'_')}&utm_content=${c}`;
+// 築記導流（2026-12-19 築記專案提供的規格）：連到給遊戲玩家的介紹頁，只帶 utm_source 與 utm_content（小寫英數、底線、連字號，最多 32 字）。
+// 主網域 zhuji.tw 綁好之前先用 app.zhuji.tw/play；綁好後把 ZJ_BASE 改成 'https://zhuji.tw/play'。
+const ZJ_BASE='https://app.zhuji.tw/play';
+const zjUrl=c=>`${ZJ_BASE}?utm_source=game&utm_content=${c}`;
 const zjLink=(c,t)=>`<a class="zjl" href="${zjUrl(c)}" target="_blank" rel="noopener">${t}</a>`;
 function zjLog100(){if(S.zjLog||!S.jobs.some(p=>(p.rec??0)>=100))return;S.zjLog=1;
   modal('📒 日誌寫滿了',`${say('kun','這本日誌寫得真完整。哪天天候、誰來過、改了什麼，一翻就知道。以後要展延、要追加，這本就是證據。')}<p class="sub">現實的工地也要寫日誌。這款遊戲的作者是營造廠副總，他也做了一個幫工地寫日誌的工具。</p><p>${zjLink('log100','📱 看看築記怎麼記工地日誌 →')}</p>`)}
