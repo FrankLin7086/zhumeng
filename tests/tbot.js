@@ -3,7 +3,7 @@ const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');
 const HTML=fs.readFileSync(process.env.HTML||require('path').join(__dirname,'..','index.html'),'utf8').replace('S.hist.unshift({n:p.name,price:p.price,profit,q});','(window.__h=window.__h||[]).push({tk:p.tk||0,own:p.own,price:p.price,profit,q,tier:S.tier||0});S.hist.unshift({n:p.name,price:p.price,profit,q});');
 if(!HTML.includes('window.__h='))throw new Error('hook');
 const HTML2=HTML.replace('let amt=evAmt(p,card,ch,e);S.cash-=amt;','let amt=evAmt(p,card,ch,e);if((S.tier||0)>=4&&amt>(window.__mx||0)){window.__mx=amt;window.__mxr=amt/Math.max(1,S.cash)}S.cash-=amt;');if(HTML2===HTML)throw new Error('hook2');
-const STRAT0=process.env.STRAT||'cons',STRAT={tk:'cons',tkx:'cons',ipo:'eq'}[STRAT0]||STRAT0,TKD={tk:'a',tkx:'c',ipo:'b'}[STRAT0],IPO=STRAT0==='ipo',IDLE=STRAT==='idle',NEW=STRAT==='newbie',BS=IDLE?'cons':NEW?'agg':null,RUNS=+process.env.RUNS||10,DAYS=+process.env.DAYS||5400;
+const STRAT0=process.env.STRAT||'cons',STRAT={tk:'cons',tkx:'cons',ipo:'eq',pri:'cons'}[STRAT0]||STRAT0,TKD={tk:'a',tkx:'c',ipo:'b'}[STRAT0],IPO=STRAT0==='ipo',IDLE=STRAT==='idle',NEW=STRAT==='newbie',BS=IDLE?'cons':NEW?'agg':null,RUNS=+process.env.RUNS||10,DAYS=+process.env.DAYS||5400;
 function one(){
  const vc=new VirtualConsole();const errs=[];vc.on('jsdomError',e=>errs.push(e.message));
  const dom=new JSDOM(HTML2,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,virtualConsole:vc});
@@ -12,6 +12,7 @@ function one(){
  const ok=()=>{let n=0;while(g.S.modals.length&&n++<50)g.ACT.ok()};
  d.getElementById('pname').value='機';click('[data-a=tutStart]',3);for(let i=0;i<20&&g.S.phase==='tut';i++){if(!click('[data-a=tutPick]'))if(!click('[data-a=tutNext]'))click('[data-a=tutFinish]')}ok();
  g.S.mode=process.env.MODE||'real';g.S.modals=g.S.modals.filter(m=>m.title!=='選擇遊戲模式');
+ const PRO=!!process.env.PRO;if(process.env.START2){Object.assign(g.S,{tier:2,cash:3e7,crews:6,rep:75,done:25,total:2.5e8,won:true,bossSafe:true,bossQC:true});g.S.decl=Object.assign({},g.S.decl||{},{net:3e7});g.S.sk.bargain=4;g.S.sk.est=3;g.S.cb=.01}
  if(IDLE)g.S.pol=Object.assign({},g.S.pol||{},{bid:true});
  const S=()=>g.S,A=g.ACT,tierAt={},log=[];let min4=null,manual=0,busts=0,day=0,maxTier=0,erUsed=0,minCash=1e18,tkBid=0,tkWon=0,endAt=null,endType=null;const ipoAt={};
  const SKORD=['est','bargain','fin','site','pr','biz','qc','safety','lead','net','law','doc'];
@@ -30,7 +31,7 @@ function one(){
   // 工地
   for(const p of s.jobs){
    if(p.phase==='proc')manual++;
-   if(p.phase==='proc'){A.crew(p.id+',std');A.mat(p.id+',batch');if(p.own==='pub'){const bl=E('bankLimit()')-E('bankUsed()');A.pbond(p.id+','+(bl>(p.pbAmt||p.price*.1)?'bank':'cash'))}if(p.permit)A.permit(p.id+',applied');if(p.price>=5e6&&!p.ins)A.ins(p.id);
+   if(p.phase==='proc'){A.crew(p.id+','+(PRO?(p.price<=3e6&&s.ap>=2?'self':'cheap'):'std'));if(PRO&&p.crew!=='self'&&p.crew!=='cheap')A.crew(p.id+',cheap');A.mat(p.id+','+(PRO?'bulk':'batch'));if(p.own==='pub'){const bl=E('bankLimit()')-E('bankUsed()');A.pbond(p.id+','+(bl>(p.pbAmt||p.price*.1)?'bank':'cash'))}if(p.permit)A.permit(p.id+',applied');if(p.price>=5e6&&!p.ins)A.ins(p.id);
     let f=(p.price>=5e7?free('chief'):null)||free();if(f&&!(p.st||[]).length)A.assign(p.id+','+f.id);
     if(p.price>=5e7&&!(p.st||[]).some(id=>(s.staff.find(f=>f.id===id)||{}).k==='chief')){let c=free('chief');if(!c&&s.cash>1e6){A.hireS('chief,1');ok();c=free('chief')}if(c)A.assign(p.id+','+c.id)}
     if(p.own==='pub'&&p.price>=2e8&&!E(`qc2Ok(S.jobs.find(x=>x.id===${p.id}))`)){const fq=()=>s.staff.find(f=>f.k==='qc'&&!s.jobs.some(q=>(q.st||[]).includes(f.id)||q.qcBy===f.id));let c=fq();if(!c&&s.cash>2e6){A.hireS('qc,0');ok();c=fq()}if(c)A.assign(p.id+','+c.id)}
@@ -59,14 +60,14 @@ function one(){
   let guard=0;while(s.jobs.length<s.crews&&s.mkt.length&&guard++<8){
    const fc=E('forecast()');const buf=(STRAT==='agg'||NEW)?-oh()*2:STRAT==='eq'?oh()*1:oh()*2;
    const needOf=j=>{const adv=j.pay&&(j.pay.a||j.pay.d)||0;return j.price*.55*(1-adv)+(j.bond||0)+(j.floor?j.price*.1:0)};
-   const cands=s.mkt.filter(j=>E(`canTake(${j.price})`)&&j.price<=E('jobLimit()')).sort((a,b)=>b.price-a.price);
+   const cands=s.mkt.filter(j=>(STRAT0!=='pri'||(!j.floor&&E(`TYPES['${j.ty}'].own`)==='pri'))&&E(`canTake(${j.price})`)&&j.price<=E('jobLimit()')).sort((a,b)=>b.price-a.price);
    let j=cands.find(j=>fc.min-needOf(j)>=buf);
    if(!j&&STRAT==='eq'&&t>=1){E('if(!S.offers||S.t>=(S.offT||0))genOffers()');const o=(s.offers||[]).find(o=>(s.own??1)*(1-E('offerShare')(o))>=.55);if(o){A.offer(o.id);ok();continue}}
    if(!j&&!s.jobs.length)j=cands[cands.length-1];
    if(!j)break;
    const n0=s.jobs.length;
    if(j.tk){if(TKD){if(TKD!=='c')while(s.ap>=2&&(j.prop||0)<2)A.tkProp(j.id);tkBid++;A.tkBid(j.id+','+TKD);ok();if(s.jobs.length>n0)tkWon++}if(s.mkt.includes(j))A.pass(j.id);continue}
-   if(j.floor)A.pbid(j.id+','+((STRAT==='agg'||NEW)?'p85':'p90'));else A.bid(j.id+','+(NEW?['low','mid','high'][Math.floor(Math.random()*3)]:(STRAT==='agg'?'low':'mid'))+',none');ok();
+   if(j.floor)A.pbid(j.id+','+((STRAT==='agg'||NEW)?'p85':'p90'));else if(PRO){E(`scout(${j.id},'site')`);E(`scout(${j.id},'client')`);ok()}A.bid(j.id+','+(PRO?'high':NEW?['low','mid','high'][Math.floor(Math.random()*3)]:(STRAT==='agg'?'low':'mid'))+',none');ok();
    if(s.jobs.length===n0&&s.mkt.includes(j))A.pass&&A.pass(j.id);
   }
   // 增資（eq）：承攬額度用掉六成就接受
@@ -86,7 +87,7 @@ function one(){
  }
  const s=S();
  const H=w.__h||[],agg=f=>{const x=H.filter(f);return {n:x.length,rev:Math.round(x.reduce((a,c)=>a+c.price,0)/1e4),pf:Math.round(x.reduce((a,c)=>a+c.profit,0)/1e4),q:x.length?Math.round(x.reduce((a,c)=>a+c.q,0)/x.length):0}};
- return {strat:STRAT0,stuck:s.jobs.filter(p=>p.phase==='proc'&&s.t-p.t0>60).length,tkBid,tkWon,tk:agg(c=>c.tk),pubBig:agg(c=>!c.tk&&c.own==='pub'&&c.tier>=4),pri4:agg(c=>c.own!=='pub'&&c.tier>=4),t4all:agg(c=>c.tier>=4),maxEv:Math.round((w.__mx||0)/1e4),maxEvCash:+((w.__mxr||0)*100).toFixed(0),lossY:(s.plHist||[]).filter(h=>h.cap>=1e8&&h.pl<0).length,min4,ipo:s.ipo||0,ipoRec:s.ipoRec||null,lmQ:s.lmQ==null?null:Math.round(s.lmQ),q4:(H.filter(c=>c.tier>=4&&c.price>=1e8).reduce((a,c)=>a+c.q,0)/Math.max(1,H.filter(c=>c.tier>=4&&c.price>=1e8).length))|0,net5:(()=>{const y=(s.plHist||[]).slice(-5);return y.length?+(y.reduce((a,h)=>a+h.pl,0)/1e4/y.length).toFixed(0):0})(),ipoAt,endAt,endType,pl:(s.plHist||[]).slice(-6).map(h=>+(h.pl/h.cap*100).toFixed(1)),manual30:+(manual/Math.max(1,day/30)).toFixed(1),end:s.phase+s.tier,busts,days:day,tierAt,maxTier,erUsed,own:+(s.own??1).toFixed(2),cash:Math.round(s.cash/1e4),cap:Math.round(E('capitalNow()')/1e4),done:s.done,rep:Math.round(s.rep),minCash:Math.round(minCash/1e4),log:log.join(','),errs:errs.slice(0,2)};
+ const pm=H.filter(c=>c.own==='pri');return {priN:pm.length,priM:pm.length?+(pm.reduce((a,c)=>a+c.profit,0)/pm.reduce((a,c)=>a+c.price,0)*100).toFixed(1):0,plY:(s.plHist||[]).map(h=>Math.round(h.pl/1e4)),strat:STRAT0,stuck:s.jobs.filter(p=>p.phase==='proc'&&s.t-p.t0>60).length,tkBid,tkWon,tk:agg(c=>c.tk),pubBig:agg(c=>!c.tk&&c.own==='pub'&&c.tier>=4),pri4:agg(c=>c.own!=='pub'&&c.tier>=4),t4all:agg(c=>c.tier>=4),maxEv:Math.round((w.__mx||0)/1e4),maxEvCash:+((w.__mxr||0)*100).toFixed(0),lossY:(s.plHist||[]).filter(h=>h.cap>=1e8&&h.pl<0).length,min4,ipo:s.ipo||0,ipoRec:s.ipoRec||null,lmQ:s.lmQ==null?null:Math.round(s.lmQ),q4:(H.filter(c=>c.tier>=4&&c.price>=1e8).reduce((a,c)=>a+c.q,0)/Math.max(1,H.filter(c=>c.tier>=4&&c.price>=1e8).length))|0,net5:(()=>{const y=(s.plHist||[]).slice(-5);return y.length?+(y.reduce((a,h)=>a+h.pl,0)/1e4/y.length).toFixed(0):0})(),ipoAt,endAt,endType,pl:(s.plHist||[]).slice(-6).map(h=>+(h.pl/h.cap*100).toFixed(1)),manual30:+(manual/Math.max(1,day/30)).toFixed(1),end:s.phase+s.tier,busts,days:day,tierAt,maxTier,erUsed,own:+(s.own??1).toFixed(2),cash:Math.round(s.cash/1e4),cap:Math.round(E('capitalNow()')/1e4),done:s.done,rep:Math.round(s.rep),minCash:Math.round(minCash/1e4),log:log.join(','),errs:errs.slice(0,2)};
 }
 const out=[];for(let i=0;i<RUNS;i++){const r=one();out.push(r);console.log(JSON.stringify(r))}
 process.exit(0);
