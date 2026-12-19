@@ -173,7 +173,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.4';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.5';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -653,7 +653,7 @@ function scout(id,kind){
   modal(kind==='site'?'現場勘查':'打聽對方',f.length?`<ul class="cl">${f.map(t=>`<li><b>${TRAITS[t][1]}</b>：${TRAITS[t][2]}</li>`).join('')}</ul>`:`<p>${kind==='site'?'現場看過一遍，沒有發現特別的問題。成本可以估得比較準了。':'問了幾個同行，對方付款和配合都正常。'}</p>`);
 }
 const easy=()=>S.mode==='easy';
-function modeAsk(){modal('選擇遊戲模式',`<p>兩種模式的規則都一樣，差別在後期的風險。之後可以在「公司 → 設定」切換。</p><div class="stack">${btn('setMode','🌤️ 輕鬆模式<small>適合一天開幾次、想看公司慢慢長大。事件損失打七折、總部管理費減半；沒有銀行收傘、重大事故、業主跳票和股東壓力；跳票時會有金主紓困，不會直接破產。</small>',{arg:'easy'})}${btn('setMode','🏗️ 寫實模式<small>照營造業的實際風險：大案出事金額大、虧損時銀行緊縮、上市櫃後股東要看獲利，周轉不過來就會破產。</small>',{arg:'real',o:1})}</div>`)}
+function modeAsk(){modal('選擇遊戲模式',`<p>兩種模式的規則都一樣，差別在後期的風險。之後可以在「公司 → 設定」切換。</p><div class="stack">${btn('gameMode','🌤️ 輕鬆模式<small>適合一天開幾次、想看公司慢慢長大。事件損失打七折、總部管理費減半；沒有銀行收傘、重大事故、業主跳票和股東壓力；跳票時會有金主紓困，不會直接破產。</small>',{arg:'easy'})}${btn('gameMode','🏗️ 寫實模式<small>照營造業的實際風險：大案出事金額大、虧損時銀行緊縮、上市櫃後股東要看獲利，周轉不過來就會破產。</small>',{arg:'real',o:1})}</div>`)}
 function rescue(){if(!easy())return false;const own=(S.own??1)*((S.tier||0)>=1?.9:1);if(own<.34)return false;const amt=Math.round((Math.max(0,-S.cash)+overhead()*3)/10000)*10000;S.cash+=amt;S.own=own;S.rep=Math.max(0,S.rep-8);S.grace=null;S.rescues=(S.rescues||0)+1;
   log(`金主紓困 ${W(amt)}。`);modal('🤝 金主紓困',`${say('mei','老闆……票差點跳了。還好有位老客戶願意出手。')}<p>對方拿出 <b>${W(amt)}</b> 幫公司度過難關。</p><p class="neg">信譽 −8${(S.tier||0)>=1?`，並讓出一成股份（你的持股剩 ${(own*100).toFixed(1)}%）`:''}。</p><p class="sub">輕鬆模式下公司不會直接破產，但每次紓困都有代價。持股低於 34% 就沒有人願意再幫了。</p>`);return true}
 function fullModal(){modal('完整版',`<div class="scene">${hqSVG(4,true)}</div><p>試玩版可以從工程行玩到<b>${TIERN[PAY.freeTier]}</b>。完整版一次買斷，沒有廣告、沒有內購、不賣加速：</p><ul class="cl"><li>丙等、乙等、甲等綜合營造業</li><li>公共工程大案、統包與最有利標</li><li>增資、興櫃、上櫃、上市</li><li>六種結局與第二輪人生</li></ul><p class="sub">${PAY.price?`售價 ${PAY.price}。`:''}購買功能會在正式上架時開放；你的進度會保留。</p>`)}
@@ -1508,7 +1508,8 @@ function live(){
   if(st.innerHTML!==h)st.innerHTML=h;
   const fm=document.getElementById('firmname'),ft=S.phase==='play'?S.firm:'';if(fm.textContent!==ft)fm.textContent=ft;
 }
-function render(){if(S&&S.phase==='play'&&S.mode==null){S.mode=S.t>1?'real':'easy';modeAsk()}
+function render(){if(S&&S.phase==='play'&&!S.modeFix){S.modeFix=1;if(S.mode!=null&&(S.log||[]).some(l=>/切換為(寫實|輕鬆)模式/.test(l&&l.m||'')))S.mode=null}
+ if(S&&S.phase==='play'&&S.mode==null){S.mode=S.t>1?'real':'easy';modeAsk()}
   dirty=false;const main=document.getElementById('main'),tabs=document.getElementById('tabs');
   const io=document.getElementById('io'),ioVal=io?io.value:'';
   let h;
@@ -1593,7 +1594,7 @@ const ACT={
  win3:()=>{if(S.tier===2&&GOAL3().every(x=>x[1])){S.phase='win';S.capital=Math.max(capitalNow(),12000000);S.tier=3;S.t3=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),12000000),t:S.t};refreshMarket();modal('乙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 9,000 萬。案源開始出現<b>公共圖書館、道路拓寬、集合住宅、廠房、大型建案結構分包</b>。</li><li>承攬金額 5,000 萬以上，施工期間要派駐<b>工地主任</b>，而且不能兼其他工地。</li><li>工地越大，建議派駐人力越多（最多 3 人）；大案也開始出現混凝土試體、模板支撐、開挖鄰損等事件。</li><li>評鑑第一級的門檻提高為近一年完工 1.5 億。</li><li>工班上限 10 組，專長上限 8 級。</li></ul>`);S.phase='win'}},
  hirePE:()=>{if(!S.pe&&S.rep>=50&&S.cash>=peFee()){S.pe=true;S.peT=S.t;S.cash-=peFee();log(`聘請一位土木技師擔任專任工程人員，付證照費 ${W(peFee())}。`)}},
  ipoGo:()=>ipoGo(),
- setMode:x=>{S.mode=x==='easy'?'easy':'real';if(S.mode==='easy')S.bankCut=1;S.modals=S.modals.filter(m=>m.title!=='選擇遊戲模式');log(`切換為${S.mode==='easy'?'輕鬆':'寫實'}模式。`)},
+ gameMode:x=>{S.mode=x==='easy'?'easy':'real';if(S.mode==='easy')S.bankCut=1;S.modals=S.modals.filter(m=>m.title!=='選擇遊戲模式');log(`切換為${S.mode==='easy'?'輕鬆':'寫實'}模式。`)},
  modeAsk:()=>modeAsk(),
  unlockAsk:()=>fullModal(),
  tkProp:x=>{const j=S.mkt.find(q=>q.id===+x);if(j&&j.tk&&(j.prop||0)<2&&useAp(2))j.prop=(j.prop||0)+1},

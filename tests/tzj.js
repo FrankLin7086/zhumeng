@@ -2,7 +2,7 @@ const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');const vc=ne
 const dom=new JSDOM(fs.readFileSync('/home/claude/zhumeng/index.html','utf8'),{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,virtualConsole:vc});
 const w=dom.window,d=w.document,g=w.__g;w.scrollTo=()=>{};const ok=()=>{const t=g.S.modals.map(m=>m.title);let n=0;while(g.S.modals.length&&n++<30)g.ACT.ok();return t};
 const click=(q,i=0)=>{const b=[...d.querySelectorAll(q)].filter(x=>!x.disabled)[i];if(b)b.click();return !!b};
-d.getElementById('pname').value='測';click('[data-a=tutStart]',1);for(let i=0;i<20&&g.S.phase==='tut';i++){if(!click('[data-a=tutPick]'))if(!click('[data-a=tutNext]'))click('[data-a=tutFinish]')}g.ACT.setMode('real');ok();
+d.getElementById('pname').value='測';click('[data-a=tutStart]',1);for(let i=0;i<20&&g.S.phase==='tut';i++){if(!click('[data-a=tutPick]'))if(!click('[data-a=tutNext]'))click('[data-a=tutFinish]')}g.ACT.gameMode('real');ok();
 const urls=new Set();const grab=h=>(h.match(/https:\/\/app\.zhuji\.tw\/play[^"]*/g)||[]).forEach(u=>urls.add(u.replace(/&amp;/g,'&')));
 // log100
 const j=g.S.mkt.find(x=>!x.floor);g.ACT.bid(j.id+',mid,none');ok();if(!g.S.jobs.length){w.Math.random=()=>0.01;g.ACT.bid(g.S.mkt.find(x=>!x.floor).id+',low,none');w.Math.random=Math.random;ok()}
