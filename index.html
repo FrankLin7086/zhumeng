@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>築夢人生</title>
 <meta name="description" content="以台灣營造業為背景的文字放置經營遊戲：從工程行一路做到甲等綜合營造業。">
 <meta name="theme-color" content="#1c2b33">
@@ -32,7 +32,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
 .zjl{color:#e0611f;font-weight:600;text-decoration:none;white-space:nowrap}.zjl:hover{text-decoration:underline}
 .tlv{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;flex-wrap:wrap}.tlv .mbar{flex:1;min-width:60px}
 #app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
-header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 16px 8px;border-bottom:3px double var(--ink);display:flex;flex-direction:column;gap:6px}
+header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left));border-bottom:3px double var(--ink);display:flex;flex-direction:column;gap:6px}
 header.top .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .beta{font-family:'Noto Sans TC',sans-serif;font-size:11px;font-weight:700;letter-spacing:0;color:var(--warn);border:1.5px solid var(--warn);padding:0 5px;margin-left:8px;vertical-align:middle;display:inline-block;transform:rotate(-3deg)}
 header.top h1{font-family:var(--display);font-size:20px;margin:0;font-weight:900;letter-spacing:.3em}
@@ -42,8 +42,8 @@ header.top .st:empty{display:none}
 header.top .st div{border:1px solid var(--ink);border-left:0;padding:3px 8px;font-weight:700;font-size:13px;white-space:nowrap}
 header.top .st div:first-child{border-left:1px solid var(--ink)}
 header.top .st small{display:block;font-size:10px;font-weight:400;color:var(--mute);line-height:1.2}
-main{flex:1;padding:14px 16px 90px;display:flex;flex-direction:column;gap:12px}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--bg);border-top:2px solid var(--ink)}
+main{flex:1;padding:14px 16px calc(90px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom);transform:translateZ(0)}
 nav.tabs div{max-width:520px;margin:0 auto;display:flex}
 nav.tabs button{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:13px 0 14px;cursor:pointer;position:relative}
 nav.tabs button.on{background:var(--ink);color:var(--accent-ink);font-weight:700}
@@ -77,7 +77,9 @@ button.btn small{display:block;font-size:12px;opacity:.85}
 .story{white-space:pre-line}
 .art{width:100%;max-width:240px;align-self:center}
 input[type=text],textarea{font:inherit;width:100%;padding:9px;border:1px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink)}
-textarea{min-height:90px;font-size:12px;word-break:break-all}
+textarea{min-height:90px;font-size:16px;word-break:break-all}
+/* iPhone 對 16px 以下的輸入框會自動放大畫面，放大後底部固定列會被推出畫面外 */
+input,textarea,select{font-size:16px!important}
 .log{font-size:13px;color:var(--mute);display:flex;flex-direction:column}
 .log div{padding:3px 0;border-bottom:1px dotted var(--mute)}
 .log b{color:var(--ink);font-weight:500}
@@ -104,7 +106,7 @@ ul.cl{margin:0;padding-left:1.2em;font-size:14px}
 
 /* ===== v1.1 工地小鎮主題：暖色、圓角、圖多字少（覆蓋上面的日報表樣式） ===== */
 :root{--bg:#fdf6e3;--card:#fff;--ink:#2d2a26;--mute:#7d725f;--line:#f0e2bd;--soft:#f3e6c4;--accent:#2a9d8f;--accent-ink:#fff;--warn:#d62839;--warn-bg:#fff0f0;--bad:#c1121f;--good:#1f7a6f;--display:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-header.top{background:#fff;border-bottom:0;box-shadow:0 3px 0 var(--soft);padding:10px 14px}
+header.top{background:#fff;border-bottom:0;box-shadow:0 3px 0 var(--soft);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
 header.top h1{font-size:19px;letter-spacing:.12em;color:#d9572f}
 .beta{border-radius:999px;transform:none;border-width:1.5px;padding:0 7px}
 header.top .st{display:flex;gap:6px;flex-wrap:wrap}
@@ -171,7 +173,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.2';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.3';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
