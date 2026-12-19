@@ -1,6 +1,6 @@
 // 策略機器人：STRAT=cons|agg|eq  RUNS=n  DAYS=n  SEED offset via RUNS index
 const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');
-const HTML=fs.readFileSync(process.env.HTML||'/home/claude/zhumeng/index.html','utf8').replace('S.hist.unshift({n:p.name,price:p.price,profit,q});','(window.__h=window.__h||[]).push({tk:p.tk||0,own:p.own,price:p.price,profit,q,tier:S.tier||0});S.hist.unshift({n:p.name,price:p.price,profit,q});');
+const HTML=fs.readFileSync(process.env.HTML||require('path').join(__dirname,'..','index.html'),'utf8').replace('S.hist.unshift({n:p.name,price:p.price,profit,q});','(window.__h=window.__h||[]).push({tk:p.tk||0,own:p.own,price:p.price,profit,q,tier:S.tier||0});S.hist.unshift({n:p.name,price:p.price,profit,q});');
 if(!HTML.includes('window.__h='))throw new Error('hook');
 const HTML2=HTML.replace('let amt=evAmt(p,card,ch,e);S.cash-=amt;','let amt=evAmt(p,card,ch,e);if((S.tier||0)>=4&&amt>(window.__mx||0)){window.__mx=amt;window.__mxr=amt/Math.max(1,S.cash)}S.cash-=amt;');if(HTML2===HTML)throw new Error('hook2');
 const STRAT0=process.env.STRAT||'cons',STRAT={tk:'cons',tkx:'cons',ipo:'eq'}[STRAT0]||STRAT0,TKD={tk:'a',tkx:'c',ipo:'b'}[STRAT0],IPO=STRAT0==='ipo',IDLE=STRAT==='idle',NEW=STRAT==='newbie',BS=IDLE?'cons':NEW?'agg':null,RUNS=+process.env.RUNS||10,DAYS=+process.env.DAYS||5400;

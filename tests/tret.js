@@ -1,5 +1,5 @@
 const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');const vc=new VirtualConsole();const errs=[];vc.on('jsdomError',e=>errs.push(e.message));
-const dom=new JSDOM(fs.readFileSync('/home/claude/zhumeng/index.html','utf8'),{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,virtualConsole:vc});
+const dom=new JSDOM(fs.readFileSync((process.env.HTML||require('path').join(__dirname,'..','index.html')),'utf8'),{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,virtualConsole:vc});
 const w=dom.window,d=w.document,g=w.__g;w.scrollTo=()=>{};const ok=()=>{while(g.S.modals.length)g.ACT.ok()};
 const click=(q,i=0)=>{const b=[...d.querySelectorAll(q)].filter(x=>!x.disabled)[i];if(b)b.click();return !!b};
 const origins=()=>[...d.querySelectorAll('[data-a=tutStart]')].length;

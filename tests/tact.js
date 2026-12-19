@@ -1,6 +1,6 @@
 // 檢查：ACT 沒有重複的鍵、每個按鈕都有對應動作；報價方式與遊戲模式各自正常
 const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');const vc=new VirtualConsole();const errs=[];vc.on('jsdomError',e=>errs.push(e.message));
-const html=fs.readFileSync('/home/claude/zhumeng/index.html','utf8');
+const html=fs.readFileSync((process.env.HTML||require('path').join(__dirname,'..','index.html')),'utf8');
 const a=html.indexOf('const ACT={'),b=html.indexOf('\n};',a);const vm=require('vm');
 // 用 acorn 解析物件字面量找重複鍵
 let dup=[];try{const acorn=require('acorn');const src=html.slice(a,b+3);const ast=acorn.parse(src,{ecmaVersion:2022});const props=ast.body[0].declarations[0].init.properties.map(p=>p.key.name||p.key.value);const seen={};props.forEach(k=>{seen[k]=(seen[k]||0)+1});dup=Object.keys(seen).filter(k=>seen[k]>1);console.log('ACT keys',props.length,'dup',dup)}catch(e){console.log('acorn',e.message)}

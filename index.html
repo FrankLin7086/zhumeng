@@ -173,7 +173,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.15.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.16.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -917,7 +917,10 @@ function advance(days,offline){const t00=S.t;
 const guarUsed=()=>S.jobs.filter(p=>p.pbOn==='bank').reduce((a,p)=>a+p.pbAmt,0)+S.warr.filter(w=>w.gk==='bank').reduce((a,w)=>a+w.gb,0);
 const bankUsed=()=>S.loans.filter(l=>l.kind==='bank').reduce((a,l)=>a+l.amt,0)+guarUsed();
 const wip=()=>S.jobs.reduce((a,p)=>a+Math.max(0,(p.spent||0)+(p.extra||0)-p.price*(p.pays||[]).filter(x=>x.fired).reduce((b,x)=>b+(x.pct||0),0)),0);
-const netWorth=()=>wip()+S.cash+S.recv.reduce((a,r)=>a+r.amt,0)+S.claims.reduce((a,c)=>a+c.amt,0)+S.jobs.reduce((a,p)=>a+(p.pbOn==='cash'?p.pbAmt:0)+(p.dg||0),0)+S.warr.reduce((a,w)=>a+(w.gk==='cash'?w.gb:0),0)-S.loans.reduce((a,l)=>a+l.amt,0);
+// 每件在建工程的部位＝已投入成本＋已認列毛利－已請款（含訂金、預付款）。正數是在建工程資產，負數是還沒履約的預收款（負債）
+const jobPos=p=>(p.spent||0)+(p.extra||0)+(p.rp||0)-p.price*(p.pays||[]).filter(x=>x.fired).reduce((b,x)=>b+(x.pct||0),0);
+const unearned=()=>S.jobs.reduce((a,p)=>a+Math.max(0,-jobPos(p)),0);
+const netWorth=()=>S.jobs.reduce((a,p)=>a+jobPos(p),0)+S.cash+S.recv.reduce((a,r)=>a+r.amt,0)+S.claims.reduce((a,c)=>a+c.amt,0)+S.jobs.reduce((a,p)=>a+(p.pbOn==='cash'?p.pbAmt:0)+(p.dg||0),0)+S.warr.reduce((a,w)=>a+(w.gk==='cash'?w.gb:0),0)-S.loans.reduce((a,l)=>a+l.amt,0);
 const CAPITAL=[0,1000000,3600000,12000000,22500000];
 const capitalNow=()=>Math.max(S.capital||0,CAPITAL[S.tier||0]);
 // 增資：投資人依公司估值出資，換取股權；每年 1 月依上一年度獲利分紅
@@ -988,18 +991,20 @@ function vCapital(){if((S.tier||0)<1)return '';if(!S.offers||S.t>=(S.offT||0))ge
 const yearUsed=()=>(S.award||[]).filter(a=>S.t-a.t<360).reduce((x,a)=>x+a.amt,0),declNet=()=>S.decl?S.decl.net:1000000,capLimit=()=>Math.max(0,Math.round(declNet()*20)),canTake=pr=>(S.tier||0)<1||yearUsed()+pr<=capLimit();
 const jobLimit=()=>[Infinity,7200000,27000000,90000000,capitalNow()*10][S.tier||0];
 function limitModal(pr){modal('超過承攬造價限額',`<p>${tierName()}的單案承攬上限是 <b>${W(jobLimit())}</b>${(S.tier||0)>=4?'（甲等為資本額的 10 倍）':''}，這個案子 ${W(pr)}。</p><p class="sub">${(S.tier||0)>=4?'增資或盈餘轉增資提高資本額，就能承攬更大的案子。':'升級營造業等級後，上限會提高。'}</p>`)}
-function award(pr){if(!easy()){const jj=S.jobs[S.jobs.length-1];if(jj&&jj.own==='pri'&&pr>=1e8&&Math.random()<(S.era&&S.era.id==='cool'?.5:.18))(jj.chain=jj.chain||[]).push('ownerbust');if(jj&&pr>=1e8&&Math.random()<.3)(jj.chain=jj.chain||[]).push(pick(['bigacc','bigwall','bigflood']))}if(S._low){const jj=S.jobs[S.jobs.length-1];if(jj){jj.chain=['squeeze'];jj.ev.push({at:RI(35,55),done:false})}S._low=0}S.award=(S.award||[]).filter(a=>S.t-a.t<360);S.award.push({t:S.t,amt:pr})}
+// 指定事件排進工程；觸發點不夠時補一個，確保排進去的事件都會發生
+function addChain(p,id){(p.chain=p.chain||[]).push(id);while(p.ev.filter(e=>!e.done).length<p.chain.length)p.ev.push({at:Math.min(97,Math.max((p.prog||0)+3,RI(20,90))),done:false})}
+function award(pr){const jj=S.jobs[S.jobs.length-1];if(jj&&!easy()){if(jj.own==='pri'&&pr>=1e8&&Math.random()<(S.era&&S.era.id==='cool'?.5:.18))addChain(jj,'ownerbust');if(pr>=1e8&&Math.random()<.3)addChain(jj,pick(['bigacc','bigwall','bigflood']))}if(S._low){if(jj)addChain(jj,'squeeze');S._low=0}S.award=(S.award||[]).filter(a=>S.t-a.t<360);S.award.push({t:S.t,amt:pr})}
 function capModal(pr){modal('超過一年承攬額度',`<p>營造業一年內承攬的工程總額，不能超過申報淨值的 20 倍（營造業法第 23 條）。</p><div class="kv"><span>申報淨值</span><span>${W(declNet())}</span><span>上限（×20）</span><span>${W(capLimit())}</span><span>近一年已承攬</span><span>${W(yearUsed())}</span><span>這個案子</span><span>${W(pr)}</span></div><p class="sub">淨值每年 7 月申報一次，以當時帳上的淨值（現金＋應收款＋押在外面的保證金－借款）為準，遊戲中最低以登記資本額計。想要更大的額度，就要在申報前把錢收回來、把借款還掉；或等早先承攬的工程滿一年，額度就會回來。</p>`)}
 const privUsed=()=>S.loans.filter(l=>l.kind==='priv').reduce((a,l)=>a+l.amt,0);
-const bankLimit=()=>Math.max(0,Math.round((repRel()*12000*[1,2.5,5,8,12][S.tier||0]+declNet()*[0,0,1,1.5,2][S.tier||0])*(1+.1*lv('net'))*(S.cfo?1.15:1)*(S.bankCut??1)/10000)*10000);
+const bankLimit=()=>Math.max(0,Math.round((repRel()*12000*[1,2.5,5,8,12][S.tier||0]+declNet()*[0,0,1,1.5,2][S.tier||0])*(1+.1*lv('net'))*(S.cfo?1.15:1)*(S.mode==='easy'?1:(S.bankCut??1))/10000)*10000);
 const bankRate=()=>.0035*Math.max(.45,1-.12*lv('fin'))*(perk('bank')?.9:1);
 function bankReview(){if((S.tier||0)<1||easy()){S.bankCut=1;S.repJan=S.rep;return}const pl=S.yrPL||0,drop=(S.repJan??S.rep)-S.rep,old=S.bankCut??1,cut=pl<0?.6:drop>=4?.8:1;S.repJan=S.rep;S.bankCut=cut;
-  if(cut<1){const lim=bankLimit();let over=bankUsed()-lim,called=0;if(over>0)for(const l of S.loans.filter(l=>l.kind==='bank').sort((a,b)=>a.due-b.due)){if(over<=0)break;if(l.due>S.t+30){l.due=S.t+30}called+=l.amt;over-=l.amt}
+  if(cut<1){const lim=bankLimit();let over=bankUsed()-lim,called=0;if(over>0)for(const l of S.loans.filter(l=>l.kind==='bank').sort((a,b)=>a.due-b.due)){if(over<=0)break;if(l.due<=S.t+30){over-=l.amt;continue}const part=Math.min(l.amt,Math.ceil(over/10000)*10000);if(part<l.amt){l.amt-=part;S.loans.push({id:S.nid++,kind:'bank',amt:part,rate:l.rate,due:S.t+30,called:1})}else{l.due=S.t+30;l.called=1}called+=part;over-=part}
     modal('🏦 銀行收傘',`${say('mei',pl<0?'老闆，銀行看了我們去年的報表是虧損，說額度要重新評估……':'老闆，銀行聽到一些我們的風聲，說額度要重新評估……')}<p>今年的銀行額度降為原本的 <b>${Math.round(cut*100)}%</b>（${W(lim)}）。</p>${called>0?`<p class="neg">已借的金額超過新額度，其中 ${W(called)} 要在 30 天內還清。</p>`:''}<p class="sub">${pl<0?'去年虧損':'信譽一年內下降 4 以上'}，銀行就會緊縮。明年 1 月依今年的表現重新評估。</p>`);log(`銀行緊縮額度為 ${Math.round(cut*100)}%。`)}
   else if(old<1)log('銀行恢復原本的額度。')}
 function borrow(kind,amt){
   if(kind==='bank'){if(bankUsed()+amt>bankLimit())return;S.loans.push({id:S.nid++,kind,amt,rate:bankRate(),due:S.t+360});S.cash+=amt;log(`向銀行借週轉金 ${W(amt)}，一年後還本。`)}
-  else{if(privUsed()+amt>800000)return;const fee=Math.round(amt*.03);S.loans.push({id:S.nid++,kind,amt,rate:.0133,due:S.t+90});S.cash+=amt-fee;log(`向民間借款 ${W(amt)}，先扣手續費 ${W(fee)}，三個月後還本。`)}
+  else{if(privUsed()+amt>800000)return;const fee=Math.round(amt*.03);S.loans.push({id:S.nid++,kind,amt,rate:.0133,due:S.t+90});S.cash+=amt-fee;S.yrPL=(S.yrPL||0)-fee;log(`向民間借款 ${W(amt)}，先扣手續費 ${W(fee)}，三個月後還本。`)}
   dirty=true;
 }
 function repay(id){const l=S.loans.find(x=>x.id===id);if(!l||S.cash<l.amt)return;S.cash-=l.amt;if(l.kind==='boss')S.purse=(S.purse||0)+l.amt;S.loans=S.loans.filter(x=>x.id!==id);log(`提前還款 ${W(l.amt)}。`)}
@@ -1089,7 +1094,7 @@ const mem=k=>(S.mem||{})[k];
 function kunCheer(){const a=[];if(mem('raise')===0)a.push('上次老闆幫大家調薪，兄弟們都說要跟著你拚到底！');if(mem('raise')===1)a.push('雖然那次沒調薪，大家還是挺你啦，繼續衝！');if(mem('weiya')===0)a.push('尾牙那次海產店辦得真熱鬧，大家到現在還在講。');if(mem('invoice')===0)a.push('同業都說我們老闆做事正派，連發票都不亂開。');a.push('老闆，這下我們真的不一樣了！','大家都說這間公司越做越好了。','繼續衝！下一個目標也不遠了。');return a[(S.ach||[]).length%a.length]}
 const ownerSays=q=>q>=90?'做得真漂亮！以後我的案子都找你。':q>=80?'不錯不錯，有需要再找你。':q>=65?'嗯，還可以啦。':q>=50?'有幾個地方不太滿意……':'下次我要考慮別家了。';
 function townKind(p){return /道路|人行道|側溝|排水|箱涵|拓寬|橋|鋪面/.test(p.name)?'road':(/裝修|修繕|漏水|防水|整修|整建/.test(p.name)&&!/新建|集合|大樓|廠房|校舍/.test(p.name))?'house':'bld'}
-const TOWN=[[0,'工寮旁的空地'],[5e6,'小聚落'],[5e7,'小鎮'],[5e8,'市鎮'],[3e9,'城市'],[2e10,'都會']];
+const TOWN=[[0,'工寮旁的空地'],[1e6,'小聚落'],[2e7,'小鎮'],[5e8,'市鎮'],[3e9,'城市'],[2e10,'都會']];
 const townLv=()=>{const t=S.total||0;let i=0;TOWN.forEach((x,k)=>{if(t>=x[0])i=k});return i};
 function townBack(W,G){const lv=townLv(),n=[0,3,6,9,12,14][lv],hs=[0,16,26,44,70,104][lv],cs=['#cfe3ee','#bcd6e6','#a9c8dc','#96b9d1'];let s='',seed=7;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
   for(let i=0;i<n;i++){const w=14+rnd()*12,x=4+(W-20)*(i+rnd()*.6)/n,h=hs*(.45+rnd()*.55);s+=`<rect x="${x.toFixed(0)}" y="${(G-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${cs[i%4]}"/>`;if(lv>=3&&h>40)for(let y=G-h+5;y<G-6;y+=9)s+=`<rect x="${(x+3).toFixed(0)}" y="${y.toFixed(0)}" width="${(w-6).toFixed(0)}" height="2" fill="#fff" opacity=".55"/>`}
@@ -1217,7 +1222,7 @@ function autoPrep(p){const P=pol();if(!P.prep||((S.tier||0)<1&&!(S.staff||[]).le
   S._q=0;S.modals.splice(n);
   if(p.phase!=='proc')autoNote(`🤖 工務部依標準方案安排「${p.name}」開工（熟的工班、分批叫料${p.own==='pub'?'、履約保證':''}）。`);else{const b=startBlock(p);p.esc=b.length?b[0].replace(/（.*?）/g,''):(p.own==='pub'&&p.pb==='cash'&&S.cash<p.pbAmt?'現金不夠繳履約保證金':'需要你決定')}}
 function autoAcc(p){const P=pol();if(!P.acc||p.phase!=='accept')return;const t=S.tier||0,qcm=t>=2||(S.staff||[]).some(f=>f.k==='qc');
-  const a=acceptCost(p,'all'),k=a.cost<=P.cap?'all':'key';accept(p.id,k);autoNote(`🤖 ${qcm?'品管':'阿坤師'}依方針處理「${p.name}」初驗缺失：${k==='all'?'全部改善':'只改重點'}。`)}
+  const a=acceptCost(p,'all'),b=acceptCost(p,'key'),k=a.cost<=P.cap?'all':b.cost<=P.cap?'key':null;if(!k){p.esc=`缺失改善至少要 ${W(b.cost)}，超過主管核決上限 ${W(P.cap)}`;return}accept(p.id,k);autoNote(`🤖 ${qcm?'品管':'阿坤師'}依方針處理「${p.name}」初驗缺失：${k==='all'?'全部改善':'只改重點'}。`)}
 const CEVA={invoice:0,dinner:0,warr:0,temple:1};
 function autoCev(){const P=pol();if(!P.cevA||(S.tier||0)<2||!S.cev||!(S.cev in CEVA))return;const c=CEV.find(x=>x.id===S.cev);if(!c)return;const tt=typeof c.t==='function'?c.t():c.t,i=CEVA[S.cev],n=S.modals.length;S._q=1;cevChoose(i);S._q=0;S.modals.splice(n);autoNote(`🤖 小美代你處理「${tt}」：${c.ch[i].l}。`)}
 function autoBid(){const P=pol();if(!P.bid||S.phase!=='play'||S.cash<0)return;let g=0;
@@ -1240,7 +1245,7 @@ function autoRun(){if(S.phase!=='play')return;const P=pol();eraTick();
 function polSeg(key,opts){const P=pol();return `<div class="seg">${opts.map(([v,n])=>btn('pol',n,{arg:key+','+v,o:String(P[key])!==String(v)})).join('')}</div>`}
 function vPolicy(){const P=pol();return `<div class="card"><h2>📋 公司管理方針</h2><span class="sub">設定好之後，例行的事由員工照方針處理，你只要管重大的事。</span>
   <b>經營風格</b>${polSeg('mode',[['safe','🛡 穩健'],['bal','⚖ 平衡'],['agg','🚀 積極']])}<span class="sub">穩健會避開有風險的選項；積極會照期望值選，比較敢賭。</span>
-  <b>主管核決上限</b>${polSeg('cap',[[10000,'1 萬'],[50000,'5 萬'],[150000,'15 萬'],[300000,'30 萬']])}<span class="sub">工地事件花費可能超過這個金額時，會留給你決定。</span>
+  <b>主管核決上限</b>${polSeg('cap',[[10000,'1 萬'],[50000,'5 萬'],[150000,'15 萬'],[300000,'30 萬'],...((S.tier||0)>=3?[[1e6,'100 萬']]:[]),...((S.tier||0)>=4?[[5e6,'500 萬']]:[])])}<span class="sub">工地事件花費可能超過這個金額時，會留給你決定。</span>
   <b>公司毛利目標</b>${polSeg('minM',[[0,'不設'],[8,'8%'],[12,'12%'],[15,'15%']])}<span class="sub">報價或投標低於這個毛利時，小美會先跟你確認。</span>
   <div class="stack">${btn('pol',`${P.claim?'✅':'⬜'} 會計小美自動送件請款<small>做完第一個案子後生效</small>`,{arg:'claim,'+(!P.claim),o:1})}${btn('pol',`${P.ev?'✅':'⬜'} 工地事件交給現場處理<small>有派駐人員就由他處理；沒有的話阿坤師處理小事（核決上限的一半）；工安事故一律由你決定</small>`,{arg:'ev,'+(!P.ev),o:1})}${btn('pol',`${P.ext?'✅':'⬜'} 自動申請工期展延`,{arg:'ext,'+(!P.ext),o:1})}${btn('pol',`${P.bid?'✅':'⬜'} 業務阿立自動投標<small>工班有空時，照行情報價去投：毛利比公司目標高、現金撐得住的案子。適合不常上線的時候開</small>`,{arg:'bid,'+(!P.bid),o:1})}${btn('pol',`${P.loan?'✅':'⬜'} 現金不夠時小美自動借銀行週轉金<small>只借銀行額度內的週轉金，不借民間</small>`,{arg:'loan,'+(!P.loan),o:1})}${btn('pol',`${P.prep?'✅':'⬜'} 工務部依標準方案安排開工<small>土木包工業起，或工程行聘了員工；熟的工班、分批叫料、優先用銀行保證書、自動派人與指定品管</small>`,{arg:'prep,'+(!P.prep),o:1,dis:(S.tier||0)<1&&!(S.staff||[]).length})}${btn('pol',`${P.acc?'✅':'⬜'} 品管依方針處理初驗缺失<small>丙等起由品管處理，之前由阿坤師處理；改善費在核決上限內全部改善，否則只改重點</small>`,{arg:'acc,'+(!P.acc),o:1})}${btn('pol',`${P.cevA?'✅':'⬜'} 小美處理例行公司事務<small>丙等起；婉拒借發票、應酬、保固報修、廟會贊助</small>`,{arg:'cevA,'+(!P.cevA),o:1,dis:(S.tier||0)<2})}</div>
   <span class="sub">🔴 重大（一定由你決定）：工安事故、投標、增資與借款、調薪與重大公司事件、財務危機<br>🟡 管理（依方針交給部屬）：工地事件、開工準備、初驗缺失<br>🟢 例行（自動）：請款送件、展延申請、例行公司事務<br>公司越大，能交出去的事越多。</span></div>`}
@@ -1252,8 +1257,11 @@ function offReport(real,days,c0,in0,d0,pg0){const inc=(S.flowIn||0)-in0,dc=S.cas
   ${(()=>{const ps=S.jobs.filter(p=>pg0[p.id]!=null),d=ps.length?Math.round(ps.reduce((a,p)=>a+p.prog-pg0[p.id],0)/ps.length):0;return `<div class="dts">${tile('🏗️','工程平均進度','+'+d+'%')}${tile('🤖','主管代辦',auto.length+' 件')}${tile('❗','要你決定',it.length+' 件',it.length?'neg':'')}${tile('🏠','工地',S.jobs.length+' 個')}</div>`})()}
   ${it.length?`<b>待你決定</b><ul class="cl">${it.slice(0,3).map(x=>`<li>${esc(x.t)}<span class="sub">　${esc(x.s)}</span></li>`).join('')}${it.length>3?`<li class="sub">……還有 ${it.length-3} 件</li>`:''}</ul>`:'<p class="pos">沒有待辦，一切順利。</p>'}<p class="sub">離開期間最多累計 48 小時。</p>`);S.autoBuf=[]}
 function vHome(){
-  const it=inboxItems(),f=it[0];
-  return `${vTown(it)}${S.grace!=null?`<div class="alert bad"><b>現金不足。</b>再 <span data-live="grace"></span> 天沒補到零以上就會跳票破產。到「財務」借款。</div>`:''}
+  const it=inboxItems();
+  const fj=S.done<1&&S.jobs.find(p=>(p.phase||'work')==='work'&&!p.wait),fe=fj&&estPL(fj),first=fj?`<div class="card"><h3>${jobIcon(fj)} ${esc(fj.name)}</h3>${say('kun','工班已經進場了，老闆。')}<div class="mbar"><i style="width:${fj.prog.toFixed(0)}%"></i></div><div class="kv"><span>工程進度</span><span>${fj.prog.toFixed(0)}%</span><span>預估獲利</span><span>${W(fe.pf)}</span><span>預計完工</span><span>約 ${Math.ceil(fe.eta)} 天後</span></div><span class="sub">💡 現在可以巡工地，也可以先離開——關掉遊戲後阿坤師會繼續施工，只是比較慢。</span></div>`:'';
+  if(fj)it.sort((a,b)=>(a.k==='sp')-(b.k==='sp'));
+  const f=it[0];
+  return `${vTown(it)}${first}${S.grace!=null?`<div class="alert bad"><b>現金不足。</b>再 <span data-live="grace"></span> 天沒補到零以上就會跳票破產。到「財務」借款。</div>`:''}
   <div class="card" id="todo"><div class="row"><h2>${it.length?'❗ 要你決定':'☕ 一切順利'}</h2><span class="sub">${it.length?`第 1 件，共 ${it.length} 件`:''}</span></div>
   ${it.length?`<div class="segs">${it.map((x,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
   <div class="inbox"><div class="row"><span class="sub">${esc(f.s)}</span><span class="chip w">待批示</span></div><h3>${esc(f.t)}</h3>${f.body}${it.length>1?btn('later','稍後再處理',{arg:f.k,o:1}):''}</div>
@@ -1304,8 +1312,8 @@ function vMarket(){
   (S.mkt.map(j=>{if(S.mopen!==j.id&&!(S.sel&&S.sel.id===j.id))return mktRow(j);if(TYPES[j.ty].own==='pub')return vPub(j,full);const T=TYPES[j.ty],sub=T.own==='sub',est=j.price*(1-j.m/100),sel=S.sel&&S.sel.id===j.id?S.sel:null,seen=j.seen||{},tr=j.tr||[];
    const e=estErr()*(seen.site?.5:has('scout')?1.4:1),pay0=payOf(j),pay=sel?applyClause(pay0,sel.cl,sel.mode):pay0,adv=pay.k==='sub'?pay.a:pay.k==='3331'?.3:pay.d;
    const known=tr.filter(t=>seen[TRAITS[t][0]]);
-   return `<div class="card">${sel?'':btn('mopen','▾ 收合',{arg:j.id,o:1})}${stage(sel?1:0)}<div class="row"><h3>${esc(j.name)}</h3><span class="chip">${sub?'分包':'私人案'}</span>${j.ty==='deco_hi'?'<span class="chip g">高毛利</span>':''}<span class="chip ${adv?'g':''}">${adv?(sub?'預付款 ':'訂金 ')+pc(adv):sub?'無預付款':'無訂金'}</span>${sub?`<span class="chip">${TERM[j.who]?TERM[j.who]+' 天票':'付現'}</span>`:''}${known.map(t=>`<span class="chip ${t==='good'?'g':'w'}">${TRAITS[t][1]}</span>`).join('')}</div>
-   <div class="kv"><span>${sub?'上包':'業主'}</span><span>${esc(j.who)}</span><span>行情價</span><span>${W(j.price)}</span><span>工期</span><span>${j.dur} 天</span><span>你估的成本</span><span>${W(est*(1-e))} ～ ${W(est*(1+e))}</span><span>行情毛利</span><span>約 ${j.m.toFixed(0)}%</span><span>付款</span><span>${payText(pay,j.who)}</span><span>大約要墊</span><span>${W(needCash({...j,_pay:pay},est))}</span></div>
+   return `<div class="card">${sel?'':btn('mopen','▾ 收合',{arg:j.id,o:1})}${stage(sel?1:0)}<div class="row"><h3>${esc(j.name)}</h3><span class="chip">${sub?'分包':'私人案'}</span>${j.ty==='deco_hi'?'<span class="chip g">高毛利</span>':''}<span class="chip ${adv?'g':''}">${adv?(sub?'預付款 ':'訂金 ')+pc(adv):sub?'無預付款':'無訂金'}</span>${sub?`<span class="chip">${TERM[j.who]&&!j.newbie?TERM[j.who]+' 天票':'付現'}</span>`:''}${known.map(t=>`<span class="chip ${t==='good'?'g':'w'}">${TRAITS[t][1]}</span>`).join('')}</div>
+   <div class="kv"><span>${sub?'上包':'業主'}</span><span>${esc(j.who)}</span><span>行情價</span><span>${W(j.price)}</span><span>工期</span><span>${j.dur} 天</span><span>你估的成本</span><span>${W(est*(1-e))} ～ ${W(est*(1+e))}</span><span>行情毛利</span><span>約 ${j.m.toFixed(0)}%</span><span>付款</span><span>${payText(pay,j.newbie?null:j.who)}${j.newbie&&sub&&TERM[j.who]?`<br><b class="pos">🔰 新手好案優惠：原為 ${TERM[j.who]} 天票，本案改為審核後付現。</b>`:''}</span><span>大約要墊</span><span>${W(needCash({...j,_pay:pay,price:sel?Math.round(j.price*(1+BID[sel.mode].dp)):j.price},est))}</span></div>
    ${has('scout')&&!sel?`<div class="row">${btn('scout',seen.site?'已勘查現場':'現場勘查（1 點）',{arg:j.id+',site',o:1,dis:seen.site||S.ap<1})}${btn('scout',seen.client?'已打聽對方':'打聽對方（1 點）',{arg:j.id+',client',o:1,dis:seen.client||S.ap<1})}</div>`:''}
    ${sel?`<span class="sub">報價方式</span><div class="stack">${Object.entries(BID).map(([k,b])=>btn('setMode',`${b.n}　${W(j.price*(1+b.dp))}<small>預估毛利 ${(()=>{const pm=j.price*(1+b.dp),lo=Math.round((pm-est*(1+e+.03))/pm*100),hi=Math.round((pm-est*(1-e+.03))/pm*100);return lo+'～'+hi+'%'})()}${pol().minM&&Math.round((j.price*(1+b.dp)-est*1.03)/(j.price*(1+b.dp))*100)<pol().minM?'，低於公司目標':''}</small>${k==='low'&&pay0.k==='sub'&&pay0.a?'<small>低價搶標，對方不給原本的預付款</small>':''}`,{arg:k,o:sel.mode!==k})).join('')}</div>
      ${has('nego')?`<span class="sub">議約：多爭取一項條件（得標機會會低一點）</span><div class="stack">${Object.entries(CLAUSE).filter(([k])=>clauseOk(j,k,sel.mode)).map(([k,n])=>btn('setCl',n,{arg:k,o:sel.cl!==k})).join('')}</div>`:''}
@@ -1332,7 +1340,7 @@ function bidTk(id,k){if(cashBlock())return;const j=S.mkt.find(x=>x.id===id),P=TK
   const sc=tkScore(j,k),win=Math.random()*100<tkOdds(j,k);
   if(!win){S.mkt=S.mkt.filter(x=>x.id!==id);relAdd(P[0],2);log(`「${j.name}」評選結果：沒有得標。`);modal('評選結果：沒有得標',`<p>你們的服務建議書拿到 <b>${sc} 分</b>，排名第 ${RI(2,Math.max(2,j.trv||3))}。</p><p class="sub">最有利標看的是信譽、評鑑、統包實績、合作的設計單位，和服務建議書下的功夫。</p>`);return}
   j.rivals=0;j.floor=Math.round(j.price*.96);const n=S.modals.length;bidPub(id,'p95');const p=S.jobs.find(x=>x.id===id);if(!p)return;S.modals.splice(n);
-  p.tk=k;p.q+=k==='a'?4:k==='c'?-6:0;const fee=Math.round(p.price*P[1]);p.cost+=fee;p.chain=['tkreview',Math.random()<.5?'tkreq':null,Math.random()<P[3]?'tkerr':null,(S.era&&S.era.id==='steel')||Math.random()<.45?'tkmat':null].filter(Boolean);p.pays.forEach(x=>{if(x.at>0)x.delay+=15});relAdd(P[0],5);
+  p.tk=k;p.q+=k==='a'?4:k==='c'?-6:0;const fee=Math.round(p.price*P[1]);p.cost+=fee;['tkreview',Math.random()<.5?'tkreq':null,Math.random()<P[3]?'tkerr':null,(S.era&&S.era.id==='steel')||Math.random()<.45?'tkmat':null].filter(Boolean).forEach(c=>addChain(p,c));p.pays.forEach(x=>{if(x.at>0)x.delay+=15});relAdd(P[0],5);
   modal('評選結果：得標！',`${say('li',`老闆，我們拿到最高分 ${sc} 分！`)}<p>契約金額 <b>${W(p.price)}</b>，設計費 ${W(fee)} 付給${P[0]}。</p><p class="sub">統包的設計審查、機關需求變更、設計錯誤、建材漲價，都可能在施工中出現；每期估驗款的審核也比一般工程多約 15 天。開工前一樣要繳履約保證金。</p>`)}
 function vPub(j,full){
   if(j.tk)return vTk(j,full);
@@ -1608,7 +1616,7 @@ const ACT={
  win3:()=>{if(S.tier===2&&GOAL3().every(x=>x[1])){S.phase='win';S.capital=Math.max(capitalNow(),12000000);S.tier=3;S.t3=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),12000000),t:S.t};refreshMarket();modal('乙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 9,000 萬。案源開始出現<b>公共圖書館、道路拓寬、集合住宅、廠房、大型建案結構分包</b>。</li><li>承攬金額 5,000 萬以上，施工期間要派駐<b>工地主任</b>，而且不能兼其他工地。</li><li>工地越大，建議派駐人力越多（最多 3 人）；大案也開始出現混凝土試體、模板支撐、開挖鄰損等事件。</li><li>評鑑第一級的門檻提高為近一年完工 1.5 億。</li><li>工班上限 10 組，專長上限 8 級。</li></ul>`);S.phase='win'}},
  hirePE:()=>{if(!S.pe&&S.rep>=50&&S.cash>=peFee()){S.pe=true;S.peT=S.t;expense(peFee());log(`聘請一位土木技師擔任專任工程人員，付證照費 ${W(peFee())}。`)}},
  ipoGo:()=>ipoGo(),
- gameMode:x=>{S.mode=x==='easy'?'easy':'real';if(S.mode==='easy')S.bankCut=1;S.modals=S.modals.filter(m=>m.title!=='選擇遊戲模式');log(`切換為${S.mode==='easy'?'輕鬆':'寫實'}模式。`)},
+ gameMode:x=>{S.mode=x==='easy'?'easy':'real';S.modals=S.modals.filter(m=>m.title!=='選擇遊戲模式');log(`切換為${S.mode==='easy'?'輕鬆':'寫實'}模式。`)},
  modeAsk:()=>modeAsk(),
  unlockAsk:()=>fullModal(),
  tkProp:x=>{const j=S.mkt.find(q=>q.id===+x);if(j&&j.tk&&!tkWhyNot(j,S.jobs.length>=S.crews)&&(j.prop||0)<2&&useAp(2))j.prop=(j.prop||0)+1},

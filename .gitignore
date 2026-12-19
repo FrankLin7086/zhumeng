@@ -6,3 +6,4 @@ app/www/
 desktop/node_modules/
 desktop/dist/
 desktop/app/
+tests/node_modules/

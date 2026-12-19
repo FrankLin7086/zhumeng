@@ -1,0 +1,1 @@
+{"name":"zhumeng-tests","private":true,"scripts":{"test":"sh run-all.sh"},"devDependencies":{"jsdom":"^24.0.0","acorn":"^8.11.0"}}

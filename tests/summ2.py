@@ -1,7 +1,7 @@
 import json,glob,statistics as st
 med=lambda v:int(st.median(v)) if v else None
 T=0
-for f in sorted(glob.glob('/tmp/zt/r110/*.txt')):
+for f in sorted(glob.glob((__import__('os').environ.get('OUT','/tmp/zt/r116')+'/*.txt'))):
     rs=[json.loads(l) for l in open(f) if l.startswith('{')];n=len(rs);T+=n
     bad=[l[:150] for l in open(f) if not l.startswith('{')]
     at=lambda k:[r['tierAt'][str(k)] for r in rs if str(k) in r['tierAt']]
