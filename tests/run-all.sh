@@ -10,6 +10,6 @@ check(){ name="$1"; shift
   else echo "✅ $name $*"; fi; }
 check tact
 for s in 1 2 3 4 5 6 7 8 9 10; do check tui SEED=$s; done
-for t in t4 t10 t23 t24 tnb ter tstory tret tauto tprep ttk tmode text tzj; do check $t; done
+for t in t4 t10 t23 t24 tnb ter tstory tret tauto tprep ttk tmode text tzj tdonate; do check $t; done
 if [ $fail -ne 0 ]; then echo "== 有測試失敗"; exit 1; fi
 echo "== 全部通過"
