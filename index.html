@@ -173,7 +173,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.3';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.4';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1355,12 +1355,13 @@ function vJobStaff(p){
   ${S.qcPick===p.id?`<div class="pick">${!qcFull(p)&&S.bossQC&&p.qcBy!==-1&&bossQcLoad()<2?btn('setQC',`老闆自己兼（目前兼 ${bossQcLoad()} 個）`,{arg:p.id+',-1',o:1}):''}${qcCands(p).filter(f=>f.id!==p.qcBy).map(f=>btn('setQC',`${who(f)}${f.k==='qc'?`（兼 ${qcLoad(f)} 個）`:''}`,{arg:p.id+','+f.id,o:1})).join('')}<span class="sub">${qcFull(p)?'2,000 萬以上：只能由沒有兼其他工程的品管人員專職擔任。':'可擔任：品管人員（最多兼 3 個）、受過品管訓練並派駐本工地的人、受過訓的老闆（最多 2 個）。'}</span></div>`:''}`:''}</div>
   ${(p.phase||'work')==='work'&&!p.wait?vRush(p):''}`;
 }
-const jobTodo=p=>!!(p.wait||p.phase==='proc'||p.phase==='accept'||p.ext>0||(behind(p)&&!p.rush));
+const canExt=p=>p.ext>0&&has('prep');
+const jobTodo=p=>!!(p.wait||p.phase==='proc'||p.phase==='accept'||canExt(p)||(behind(p)&&!p.rush));
 const stIdx=p=>({proc:2,permit:2,work:3,accept:4,fix:4})[p.phase||'work'];
 function jobStatus(p){const ph=p.phase||'work';
   if(p.wait)return '事件：'+(CARDS.find(c=>c.id===p.wait)||{}).t;
   if(ph==='proc')return '開工前要決定的事';if(ph==='accept')return `初驗 ${p.def} 項缺失`;if(ph==='permit')return '等許可';if(ph==='fix')return '改善缺失中';
-  const left=p.deadline-S.t;return `${p.rush?RUSH[p.rush].n+'中，':''}進度 ${p.prog.toFixed(0)}%${p.ext>0?'，可申請展延':''}`}
+  const left=p.deadline-S.t;return `${p.rush?RUSH[p.rush].n+'中，':''}進度 ${p.prog.toFixed(0)}%${canExt(p)?'，可申請展延':''}`}
 function plLine(p){const e=estPL(p),ph=p.phase||'work';
   const t=ph==='work'||ph==='proc'?`預計 ${Math.ceil(e.eta)} 天完工／期限${e.left>=0?'剩 '+Math.ceil(e.left)+' 天':'已過 '+Math.ceil(-e.left)+' 天'}`:'';
   return `${t}${e.late?`　<b class="neg">會逾期 ${e.late} 天</b>`:''}<br>預估毛利 <b class="${e.pf<0?'neg':''}">${W(e.pf)}（${(e.rate*100).toFixed(1)}%）</b>`}
@@ -1406,6 +1407,7 @@ function jobCard(p){{const card=p.wait&&CARDS.find(c=>c.id===p.wait),T=TYPES[p.t
    <div class="bar"><i data-bar="${p.id}" style="width:${p.prog}%"></i></div>
    <div class="kv"><span>進度</span><span data-live="prog${p.id}"></span><span>期限</span><span data-live="dl${p.id}"></span><span>合約金額</span><span>${W(p.price)}</span><span>已支出</span><span data-live="sp${p.id}"></span><span>預估</span><span>${plLine(p)}</span><span>品質</span><span>${Math.round(p.q)} 分</span>${has('prep')?`<span>紀錄</span><span>${Math.round(p.rec??30)} / 100${p.ins?'　已投保':''}</span>`:''}</div>
    ${vJobStaff(p)}
+   ${!card&&canExt(p)?`<div class="alert"><b>可以申請展延 ${p.ext} 天</b><br><span class="sub">天候或業主造成的延誤。成功機會約 ${Math.round(extChance(p)*100)}%。</span>${btn('extend','送出展延申請',{arg:p.id})}</div>`:''}
    ${card?'':`<div class="row">${btn('patrol',p.guard&&Math.floor(p.guard)===Math.floor(S.t)?'今天巡過了':'巡工地（1 點）',{arg:p.id,o:1,dis:S.ap<1||(p.guard&&Math.floor(p.guard)===Math.floor(S.t))})}${btn('haggle',p.barg?'已議過價':'跟材料行議價（1 點）',{arg:p.id,o:1,dis:S.ap<1||!!p.barg})}${has('prep')?btn('diary','補寫施工日誌（1 點）',{arg:p.id,o:1,dis:S.ap<1||(p.rec??30)>=100}):''}${has('prep')&&p.ext>0?btn('extend',`申請展延 ${p.ext} 天<small>成功機會約 ${Math.round(extChance(p)*100)}%</small>`,{arg:p.id}):''}</div>`}
    ${card?`${say(/付款|請款|會計|撥款|票/.test(card.x)?'mei':'kun',card.x)}<div class="stack">${card.ch.map((c,i)=>btn('choose',`${'一二三四'[i]}、${c.l}<small>${chCostTag(p,card,c)}${c.sk?`（${SK[c.sk][0]}專長有幫助）`:''}</small>`,{arg:p.id+','+i,o:1})).join('')}</div>`:''}</div>`}}
 function ffBar(){return `<div class="row">${btn('ff','到下一件事',{arg:30})}${btn('ff','+1 天',{arg:1,o:1})}${btn('ff','+3 天',{arg:3,o:1})}${btn('ff','+7 天',{arg:7,o:1})}</div><span class="sub">天數是遊戲裡的天數。遇到事件卡、完工或現金不足會自動停下來。</span>`}
