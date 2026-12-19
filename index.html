@@ -129,6 +129,7 @@ nav.tabs .dot{top:5px;right:28%}
 button.btn{border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;box-shadow:0 3px 0 #1f7a6f}
 button.btn.o{background:#fffaf0;color:var(--ink);font-weight:500;box-shadow:0 2px 0 var(--soft);border:1.5px solid var(--soft)}
 button.btn:active{transform:translateY(2px);box-shadow:none}
+label.btn{display:inline-block;font:inherit;cursor:pointer;min-height:44px;padding:9px 12px;line-height:1.4;border-radius:14px;background:#fffaf0;color:var(--ink);font-weight:500;box-shadow:0 2px 0 var(--soft);border:1.5px solid var(--soft);box-sizing:border-box}
 .seg .btn{border-radius:0}.seg .btn:first-child{border-radius:14px 0 0 14px}.seg .btn:last-child{border-radius:0 14px 14px 0}.seg .btn+.btn{border-left:1.5px solid var(--soft)}
 .bar{border:0;border-radius:999px;background:#f1ead6;height:12px}.bar i{background:linear-gradient(90deg,#06d6a0,#2a9d8f);border-radius:999px}
 .mbar{border:0;border-radius:999px;background:#f1ead6;height:7px}.mbar i{background:linear-gradient(90deg,#06d6a0,#2a9d8f);border-radius:999px}
@@ -173,7 +174,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.17.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.17.1';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -483,7 +484,13 @@ const CEV=[
  {l:'包個 2,000 意思一下',f:()=>{expense(2000);return '里長收下了，笑容淡了一點。'}}]}
 ];
 function cevChoose(i){const c=CEV.find(x=>x.id===S.cev);if(!c)return;const ch=c.ch[i];if(!ch)return;const txt=ch.f(),tt=typeof c.t==='function'?c.t():c.t;if(c.once)S.cevUsed.push(c.id);(S.cevLast=S.cevLast||{})[c.id]=S.t;(S.mem=S.mem||{})[c.id]=i;S.cev=null;S.cevData=null;log(`${tt}：${ch.l}。`);modal(tt,`<p>${txt}</p>`)}
-let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='';
+let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='', pendLoad=null;
+// 存檔檔案：JSON（app、版本、時間、M、S）；也接受舊的文字存檔碼
+function saveBlob(){return JSON.stringify({app:'zhumeng',v:VERSION,saved:(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date()),M,S})}
+function parseSave(txt){txt=String(txt||'').trim();let d;try{d=JSON.parse(txt)}catch(e){d=JSON.parse(decodeURIComponent(escape(atob(txt))))}
+  if(!d||!d.S||!d.M||(d.app&&d.app!=='zhumeng'))throw new Error('bad');return d}
+function saveInfo(d){const s=d.S;return `${s.name||'（未命名）'}・${s.phase==='play'?`第 ${Math.floor((s.t||0)/360)+1} 年 ${Math.floor((s.t||0)%360/30)+1} 月`:'教學中'}・第 ${(d.M&&d.M.life)||1} 段人生${d.saved?`・存於 ${d.saved.slice(0,10)}`:''}${d.v?`・版本 ${d.v}`:''}`}
+function applySave(d){M=d.M;S=d.S;migrate();S.last=Date.now();tab='home'}
 const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const W=n=>{if(Math.abs(n)>=1e8){const y=Math.round(n/1e6)/100;return (y<0?'−':'')+Math.abs(y).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})+' 億'}const v=Math.round(n/1000)/10;return (v<0?'−':'')+Math.abs(v).toLocaleString('zh-TW',{minimumFractionDigits:1,maximumFractionDigits:1})+' 萬'};
@@ -1496,7 +1503,10 @@ function vLife(){
   <span class="sub">目前公司階段，每項專長最多 ${skCap()} 級（最高 10 級，隨公司升級開放）。第 1～3 級每級 1 點，第 4～6 級 2 點，第 7 級起 3 點。專長點數有兩個來源：完工累積經驗（下一點還要 ${Math.max(0,xpNeed()-S.xp).toFixed(1)} 經驗；品質 85 以上一件算 2，其他算 1），或去上課，每 ${STUDY_N} 次換 1 點（目前 ${S.studyN||0}／${STUDY_N}）。</span>
   ${SKC.map(([cn,ks])=>`<b>${cn}</b><div class="stack">${ks.map(k=>{const v=SK[k],l=lv0(k),c=skCost(l);return `<div class="row"><span style="flex:1"><b>${v[0]}</b> ${l} 級 ${'●'.repeat(l)}${'○'.repeat(Math.max(0,skCap()-l))}<br><span class="sub">${v[1]}</span>${skLine(k,l)}</span>${skOpen(k)?btn('skill',l>=skCap()?'已達上限':`升級（${c} 點）`,{arg:k,o:1,dis:S.sp<c||l>=skCap()}):`<span class="chip">🔒 ${['','土木包工業','丙等'][SKT[k]]}開放</span>`}</div>`}).join('')}</div>`).join('')}</div>
 `:lt==='pol'?`${vPolicy()}`:lt==='ach'?`${vAch()}  <div class="card"><h2>人生年表</h2>${M.lives.length?`<div class="kv">${M.lives.map(l=>`<span>第 ${l.n} 段　${esc(l.firm||'')}</span><span>${l.months} 個月，${l.done} 件，${l.end}</span>`).join('')}</div>`:'<span class="sub">這是你的第一段人生。</span>'}<span class="sub">人生閱歷 ${M.pts} 點${M.perks.length?'　傳承：'+M.perks.map(id=>PERKS.find(p=>p.id===id).n).join('、'):''}</span></div>
-`:`  <div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置的瀏覽器裡。換裝置或怕遺失，請複製存檔碼保存。版本 ${VERSION}</span>
+`:`  <div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置裡。要換裝置或備份，可以下載存檔檔案，用 LINE、Email 或雲端硬碟傳到另一台裝置再讀取。版本 ${VERSION}</span>
+  <div class="row">${btn('saveFile','📤 下載存檔')}<label class="btn o" for="lf" role="button" tabindex="0">📥 讀取存檔檔案</label></div>
+  ${pendLoad?`<div class="alert">要讀取這個存檔嗎？<br><b>${esc(pendLoad.info)}</b><br>目前這台裝置上的進度會被取代。<div class="row">${btn('loadFile','確認讀取')}${btn('loadCancel','取消',{o:1})}</div></div>`:''}
+  <span class="sub">也可以用文字存檔碼：</span>
   <div class="row">${btn('export','產生存檔碼',{o:1})}${btn('import','讀取下方存檔碼',{o:1})}</div><textarea id="io" aria-label="存檔碼" placeholder="存檔碼會出現在這裡；要讀取時把存檔碼貼在這裡"></textarea>${ioMsg?`<div class="alert">${ioMsg}</div>`:''}</div>
   ${vFeedback()}
   <div class="card"><h2>遊戲模式</h2><div class="row" style="justify-content:space-between"><b>${easy()?'🌤️ 輕鬆模式':'🏗️ 寫實模式'}</b>${btn('modeAsk','切換',{o:1})}</div><span class="sub">${easy()?'後期風險較低，跳票時有金主紓困。':'照營造業的實際風險，周轉不過來會破產。'}${S.rescues?`　這一輪已紓困 ${S.rescues} 次。`:''}</span></div>${PAY.on?`<div class="card"><h2>完整版</h2><span class="sub">${M.full?'已解鎖完整版，謝謝你的支持。':`目前是試玩版，可以玩到${TIERN[PAY.freeTier]}。`}</span>${M.full?'':btn('unlockAsk','了解完整版',{o:1})}</div>`:''}
@@ -1657,8 +1667,20 @@ const ACT={
  ff:x=>{autoPending();let left=+x;while(left>0&&S.phase==='play'&&!S.modals.length&&!blocked()){advance(.25,false);left-=.25}},
  reset:()=>{if(!resetArm){resetArm=true;return}resetArm=false;M={lives:[],pts:0,perks:[],life:1};newRun(false);tab='home'},
  export:()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify({M,S}))));const io=document.getElementById('io');io.value=code;ioMsg='存檔碼已產生，請全選複製後保存。';try{navigator.clipboard.writeText(code).then(()=>{ioMsg='存檔碼已複製到剪貼簿。';dirty=true},()=>{})}catch(e){}},
- import:()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob(document.getElementById('io').value.trim()))));if(!d.S||!d.M)throw 0;M=d.M;S=d.S;migrate();S.last=Date.now();document.getElementById('io').value='';ioMsg='讀取成功。';tab='home'}catch(e){ioMsg='存檔碼讀不出來，請確認有完整貼上。'}}
+ import:()=>{try{const d=parseSave(document.getElementById('io').value);applySave(d);document.getElementById('io').value='';ioMsg='讀取成功。'}catch(e){ioMsg='存檔碼讀不出來，請確認有完整貼上。'}},
+ saveFile:()=>{const dt=new Date(),n=`zhumeng-save-${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}.json`,txt=saveBlob();
+  if(window.Capacitor){ACT.export();ioMsg='App 版暫時不能下載檔案，已改為產生存檔碼並複製，請貼到 LINE 或記事本保存。';return}
+  const f=new File([txt],n,{type:'application/json'});
+  if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'築夢人生存檔'}).then(()=>{ioMsg='已分享存檔檔案。';dirty=true;render()}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);ioMsg=`已下載「${n}」。在另一台裝置打開遊戲，到「公司 → 設定」按「讀取存檔檔案」選這個檔案。`},
+ loadFile:()=>{if(!pendLoad)return;applySave(pendLoad.d);pendLoad=null;ioMsg='讀取成功。'},
+ loadCancel:()=>{pendLoad=null;ioMsg=''},
 };
+(()=>{const i=document.createElement('input');i.type='file';i.id='lf';i.accept='.json,application/json,text/plain';i.style.display='none';document.body.appendChild(i)})();
+document.addEventListener('change',e=>{if(!e.target||e.target.id!=='lf'||!e.target.files||!e.target.files[0])return;const file=e.target.files[0];e.target.value='';
+  if(file.size>5e6){ioMsg='這個檔案太大，不像是築夢人生的存檔。';dirty=true;render();return}
+  const fr=new FileReader();fr.onload=()=>{const t=fr.result;try{const d=parseSave(t);pendLoad={d,info:saveInfo(d)};ioMsg=''}catch(err){pendLoad=null;ioMsg='這個檔案讀不出來，請確認是從「下載存檔」得到的檔案。'}dirty=true;render()};fr.readAsText(file)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('for')==='lf'){e.preventDefault();document.getElementById('lf').click()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(!f)return;if(b.dataset.a!=='reset')resetArm=false;f(b.dataset.x);dirty=true;save();render()});
 function save(){try{checkAch();if(!M.start)M.start=Date.now();M.maxTier=Math.max(M.maxTier||0,S.tier||0);localStorage.setItem(KEY,JSON.stringify({M,S}))}catch(e){}}
 function tick(){
