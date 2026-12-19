@@ -29,6 +29,7 @@ a.btn{text-decoration:none;display:inline-block;text-align:center}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tlv{display:flex;align-items:center;gap:8px;padding:6px 10px;font-size:13px;flex-wrap:wrap}.tlv .mbar{flex:1;min-width:60px}
 #app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 16px 8px;border-bottom:3px double var(--ink);display:flex;flex-direction:column;gap:6px}
 header.top .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -169,7 +170,8 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.13.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.14.0';
+const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
 const SK={bargain:['議價','材料與分包成本降低'],fin:['財務','借款利率、貼現息較低，收款較快'],biz:['業務','案源較多，私人案較容易得標'],pr:['公關','鄰居、業主、民代類事件較好處理'],
@@ -529,7 +531,7 @@ function hireHint(){if((S.tier||0)<1&&S.crews<3)return '';const fc=forecast(),w=
   return w.length?`<br><b class="neg">注意：${w.join('；')}。</b>`:`<br>未來 30 天現金最低約 ${W(fc.min)}。`}
 const CREW_CAP=[4,6,8,10,12],crewCap=()=>CREW_CAP[S.tier||0];
 const hqRate=()=>[0,0,0,.025,.04][S.tier||0];
-const hqCost=()=>Math.round(yearUsed()*hqRate()/12);
+const hqCost=()=>Math.round(yearUsed()*hqRate()/12*(S.mode==='easy'?.5:1));
 const listCost=()=>[0,300000,800000,1500000][S.ipo||0];
 const overhead=()=>hqCost()+listCost()+35000+(S.crews-1)*8000+(S.ohx||0)+(S.staff||[]).reduce((a,f)=>a+salary(f),0)+((S.tier||0)>=1?10000:0)+(S.pe?PE_SAL:0)+(S.sal||0);
 const blocked=()=>!!S.cev||S.jobs.some(p=>p.wait||p.phase==='proc'||p.phase==='accept');
@@ -647,6 +649,13 @@ function scout(id,kind){
   if(j.floor&&kind==='client'){modal('研究歷年決標',`<p>你翻了${esc(j.who)}過去兩年的決標公告，類似工程的底價大約是預算的 <b>${Math.round(j.floor/j.price*100-1)}%～${Math.round(j.floor/j.price*100+1)}%</b>。</p>${f.length?`<ul class="cl">${f.map(t=>`<li><b>${TRAITS[t][1]}</b>：${TRAITS[t][2]}</li>`).join('')}</ul>`:''}`);return}
   modal(kind==='site'?'現場勘查':'打聽對方',f.length?`<ul class="cl">${f.map(t=>`<li><b>${TRAITS[t][1]}</b>：${TRAITS[t][2]}</li>`).join('')}</ul>`:`<p>${kind==='site'?'現場看過一遍，沒有發現特別的問題。成本可以估得比較準了。':'問了幾個同行，對方付款和配合都正常。'}</p>`);
 }
+const easy=()=>S.mode==='easy';
+function modeAsk(){modal('選擇遊戲模式',`<p>兩種模式的規則都一樣，差別在後期的風險。之後可以在「公司 → 設定」切換。</p><div class="stack">${btn('setMode','🌤️ 輕鬆模式<small>適合一天開幾次、想看公司慢慢長大。事件損失打七折、總部管理費減半；沒有銀行收傘、重大事故、業主跳票和股東壓力；跳票時會有金主紓困，不會直接破產。</small>',{arg:'easy'})}${btn('setMode','🏗️ 寫實模式<small>照營造業的實際風險：大案出事金額大、虧損時銀行緊縮、上市櫃後股東要看獲利，周轉不過來就會破產。</small>',{arg:'real',o:1})}</div>`)}
+function rescue(){if(!easy())return false;const own=(S.own??1)*((S.tier||0)>=1?.9:1);if(own<.34)return false;const amt=Math.round((Math.max(0,-S.cash)+overhead()*3)/10000)*10000;S.cash+=amt;S.own=own;S.rep=Math.max(0,S.rep-8);S.grace=null;S.rescues=(S.rescues||0)+1;
+  log(`金主紓困 ${W(amt)}。`);modal('🤝 金主紓困',`${say('mei','老闆……票差點跳了。還好有位老客戶願意出手。')}<p>對方拿出 <b>${W(amt)}</b> 幫公司度過難關。</p><p class="neg">信譽 −8${(S.tier||0)>=1?`，並讓出一成股份（你的持股剩 ${(own*100).toFixed(1)}%）`:''}。</p><p class="sub">輕鬆模式下公司不會直接破產，但每次紓困都有代價。持股低於 34% 就沒有人願意再幫了。</p>`);return true}
+function fullModal(){modal('完整版',`<div class="scene">${hqSVG(4,true)}</div><p>試玩版可以從工程行玩到<b>${TIERN[PAY.freeTier]}</b>。完整版一次買斷，沒有廣告、沒有內購、不賣加速：</p><ul class="cl"><li>丙等、乙等、甲等綜合營造業</li><li>公共工程大案、統包與最有利標</li><li>增資、興櫃、上櫃、上市</li><li>六種結局與第二輪人生</li></ul><p class="sub">${PAY.price?`售價 ${PAY.price}。`:''}購買功能會在正式上架時開放；你的進度會保留。</p>`)}
+const needFull=()=>PAY.on&&!M.full;
+function unlockFull(){M.full=true;save();dirty=true}
 const cashBlock=()=>{if(S.cash>=0)return false;modal('現金是負的，不能接新案',`${say('mei','老闆，帳上現金是負的。這時候再接案，押標金、保證金和備料款都付不出來。先把現金補回來。')}<p class="sub">到「財務」借款、貼現，或等應收款入帳。</p>`);return true};
 function bid(id,mode,cl){if(cashBlock())return;S._low=mode==='low';
   cl=cl||'none';const j=S.mkt.find(x=>x.id===id);if(!j||S.jobs.length>=S.crews)return;
@@ -746,7 +755,7 @@ function evAmt(p,card,ch,e){
   let amt=p.price*(e.c||0)/100;
   if(amt>0&&card.k==='acc')amt*=Math.max(.2,1-.15*lv('safety'));
   if(amt>0&&ch.sk&&!ch.g)amt*=Math.max(.2,1-.15*lv(ch.sk));
-  if(amt>0)amt*=p.price>=1e8?1:p.price>=3e7?.85:p.price>=1e7?.7:.6;
+  if(amt>0)amt*=(p.price>=1e8?1:p.price>=3e7?.85:p.price>=1e7?.7:.6)*(easy()?.7:1);
   if(amt>0&&card.k==='acc'&&p.ins)amt*=.3;
   if(amt>0&&card.k==='acc'&&p.rush)amt*=1.3;
   if(amt>0&&card.k==='acc'&&onSite(p).some(f=>f.k==='safe'))amt*=.8;
@@ -814,7 +823,7 @@ function complete(p,note){
   p.pen=pen+cutAmt;const profit=p.price-p.spent-p.extra-p.pen;S.yrPL=(S.yrPL||0)+profit-(p.rp||0);
   if(p.own==='sub')relAdd(p.who,late>0||q<65?-8:q>=80?8:3);
   firePays(p,true,p.pen);
-  S.done++;S.total+=p.price;if(LANDMARK.includes(p.ty)&&p.price>=5e8)S.lmQ=Math.max(S.lmQ||0,q);if(LANDMARK.includes(p.ty)&&p.price>=5e8&&!S.lmOk){S.lmOk=true;log(`指標工程「${p.name}」完工！`)}
+  {const l0=townLv();S.done++;S.total+=p.price;const l1=townLv();if(l1>l0)modal(`🏘️ ${TOWN[l1][1]}`,`<div class="scene">${townSVG().svg}</div><p class="story">${['','工寮旁邊多了幾間房子，有人開始在這裡開早餐店。','路燈亮了，街上開始有車。大家說這裡越來越像個樣子。','遠遠就看得到這裡的天際線。地圖上，這個地名的字變大了。','高架捷運從你蓋的大樓旁邊經過。你記得這裡以前是一片空地。','這座城市的每個街區，都有你公司的名字刻在竣工碑上。'][l1]}</p><p class="sub">你完工的工程讓這個地方從「${TOWN[l0][1]}」長成了「${TOWN[l1][1]}」。</p>`)}if(LANDMARK.includes(p.ty)&&p.price>=5e8)S.lmQ=Math.max(S.lmQ||0,q);if(LANDMARK.includes(p.ty)&&p.price>=5e8&&!S.lmOk){S.lmOk=true;log(`指標工程「${p.name}」完工！`)}
   const up=gainXp(q>=85?2:1)?'<p class="pos">累積了經驗，獲得 1 點專長點數（到「公司」分頁分配）。</p>':'';
   S.comp=(S.comp||[]).filter(c=>S.t-c.t<1800);S.comp.push({t:S.t,price:p.price,q,late,pub:p.own==='pub'});
   S.hist.unshift({n:p.name,price:p.price,profit,q});if(S.hist.length>20)S.hist.length=20;
@@ -882,7 +891,7 @@ function step(dt,offline){
   if(S.cash>S.peak)S.peak=S.cash;
   if(S.cash<0){
     if(S.grace==null){S.grace=S.t+10;S.graceT=S.t;S.spd=0;modal('現金不足',`<p>帳上現金是負的。<b>10 天內</b>沒有補到零以上，票就會跳，公司破產。</p><p>到「財務」分頁借款，或等應收款入帳。時間已自動暫停，處理好再到「小鎮」恢復。</p>`)}
-    else if(S.t>=S.grace&&!offline){bankrupt();return false}
+    else if(S.t>=S.grace&&!offline){if(!rescue()){bankrupt();return false}}
   }else S.grace=null;
   return true;
 }
@@ -946,6 +955,7 @@ const ipoAvg=h=>{const y=h.slice(-3);return y.length?y.reduce((a,x)=>a+x.pl,0)/y
 const ipoTarget=()=>Math.round(Math.max(capitalNow()*.08,ipoAvg(S.plHist||[])*.9));
 function ipoYear(){if((S.ipo||0)<2)return;const h=S.plHist||[];if(h.length<1)return;const cur=h[h.length-1],tg=Math.round(Math.max(cur.cap*.08,ipoAvg(h.slice(0,-1))*.9));
   if(S.t-(S.ipoT||0)<200&&(S.ipo||0)===2&&!S.ipoY1){S.ipoY1=1;return}S.ipoY1=1;
+  if(easy()){if(cur.pl>=tg)clampRep(1);log(`股東會：去年獲利 ${W(cur.pl)}（股東預期 ${W(tg)}）。`);return}
   S.ipoRec=S.ipoRec||{hit:0,miss:0};S.ipoRec[cur.pl>=tg?'hit':'miss']++;
   if(cur.pl>=tg){S.ipoMiss=0;clampRep(1);log(`股東會：去年獲利 ${W(cur.pl)}，達到股東預期（${W(tg)}）。信譽 +1。`);return}
   S.ipoMiss=(S.ipoMiss||0)+1;const n=S.ipoMiss,loss=cur.pl<0,dr=loss?-6:n>=2?-5:-3;clampRep(dr);let extra='';
@@ -964,12 +974,12 @@ function vCapital(){if((S.tier||0)<1)return '';if(!S.offers||S.t>=(S.offT||0))ge
 const yearUsed=()=>(S.award||[]).filter(a=>S.t-a.t<360).reduce((x,a)=>x+a.amt,0),declNet=()=>S.decl?S.decl.net:1000000,capLimit=()=>Math.max(0,Math.round(declNet()*20)),canTake=pr=>(S.tier||0)<1||yearUsed()+pr<=capLimit();
 const jobLimit=()=>[Infinity,7200000,27000000,90000000,capitalNow()*10][S.tier||0];
 function limitModal(pr){modal('超過承攬造價限額',`<p>${tierName()}的單案承攬上限是 <b>${W(jobLimit())}</b>${(S.tier||0)>=4?'（甲等為資本額的 10 倍）':''}，這個案子 ${W(pr)}。</p><p class="sub">${(S.tier||0)>=4?'增資或盈餘轉增資提高資本額，就能承攬更大的案子。':'升級營造業等級後，上限會提高。'}</p>`)}
-function award(pr){{const jj=S.jobs[S.jobs.length-1];if(jj&&jj.own==='pri'&&pr>=1e8&&Math.random()<(S.era&&S.era.id==='cool'?.5:.18))(jj.chain=jj.chain||[]).push('ownerbust');if(jj&&pr>=1e8&&Math.random()<.3)(jj.chain=jj.chain||[]).push(pick(['bigacc','bigwall','bigflood']))}if(S._low){const jj=S.jobs[S.jobs.length-1];if(jj){jj.chain=['squeeze'];jj.ev.push({at:RI(35,55),done:false})}S._low=0}S.award=(S.award||[]).filter(a=>S.t-a.t<360);S.award.push({t:S.t,amt:pr})}
+function award(pr){if(!easy()){const jj=S.jobs[S.jobs.length-1];if(jj&&jj.own==='pri'&&pr>=1e8&&Math.random()<(S.era&&S.era.id==='cool'?.5:.18))(jj.chain=jj.chain||[]).push('ownerbust');if(jj&&pr>=1e8&&Math.random()<.3)(jj.chain=jj.chain||[]).push(pick(['bigacc','bigwall','bigflood']))}if(S._low){const jj=S.jobs[S.jobs.length-1];if(jj){jj.chain=['squeeze'];jj.ev.push({at:RI(35,55),done:false})}S._low=0}S.award=(S.award||[]).filter(a=>S.t-a.t<360);S.award.push({t:S.t,amt:pr})}
 function capModal(pr){modal('超過一年承攬額度',`<p>營造業一年內承攬的工程總額，不能超過申報淨值的 20 倍（營造業法第 23 條）。</p><div class="kv"><span>申報淨值</span><span>${W(declNet())}</span><span>上限（×20）</span><span>${W(capLimit())}</span><span>近一年已承攬</span><span>${W(yearUsed())}</span><span>這個案子</span><span>${W(pr)}</span></div><p class="sub">淨值每年 7 月申報一次，以當時帳上的淨值（現金＋應收款＋押在外面的保證金－借款）為準，遊戲中最低以登記資本額計。想要更大的額度，就要在申報前把錢收回來、把借款還掉；或等早先承攬的工程滿一年，額度就會回來。</p>`)}
 const privUsed=()=>S.loans.filter(l=>l.kind==='priv').reduce((a,l)=>a+l.amt,0);
 const bankLimit=()=>Math.max(0,Math.round((repRel()*12000*[1,2.5,5,8,12][S.tier||0]+declNet()*[0,0,1,1.5,2][S.tier||0])*(1+.1*lv('net'))*(S.cfo?1.15:1)*(S.bankCut??1)/10000)*10000);
 const bankRate=()=>.0035*Math.max(.45,1-.12*lv('fin'))*(perk('bank')?.9:1);
-function bankReview(){if((S.tier||0)<1)return;const pl=S.yrPL||0,drop=(S.repJan??S.rep)-S.rep,old=S.bankCut??1,cut=pl<0?.6:drop>=4?.8:1;S.repJan=S.rep;S.bankCut=cut;
+function bankReview(){if((S.tier||0)<1||easy()){S.bankCut=1;S.repJan=S.rep;return}const pl=S.yrPL||0,drop=(S.repJan??S.rep)-S.rep,old=S.bankCut??1,cut=pl<0?.6:drop>=4?.8:1;S.repJan=S.rep;S.bankCut=cut;
   if(cut<1){const lim=bankLimit();let over=bankUsed()-lim,called=0;if(over>0)for(const l of S.loans.filter(l=>l.kind==='bank').sort((a,b)=>a.due-b.due)){if(over<=0)break;if(l.due>S.t+30){l.due=S.t+30}called+=l.amt;over-=l.amt}
     modal('🏦 銀行收傘',`${say('mei',pl<0?'老闆，銀行看了我們去年的報表是虧損，說額度要重新評估……':'老闆，銀行聽到一些我們的風聲，說額度要重新評估……')}<p>今年的銀行額度降為原本的 <b>${Math.round(cut*100)}%</b>（${W(lim)}）。</p>${called>0?`<p class="neg">已借的金額超過新額度，其中 ${W(called)} 要在 30 天內還清。</p>`:''}<p class="sub">${pl<0?'去年虧損':'信譽一年內下降 4 以上'}，銀行就會緊縮。明年 1 月依今年的表現重新評估。</p>`);log(`銀行緊縮額度為 ${Math.round(cut*100)}%。`)}
   else if(old<1)log('銀行恢復原本的額度。')}
@@ -1058,13 +1068,26 @@ const mem=k=>(S.mem||{})[k];
 function kunCheer(){const a=[];if(mem('raise')===0)a.push('上次老闆幫大家調薪，兄弟們都說要跟著你拚到底！');if(mem('raise')===1)a.push('雖然那次沒調薪，大家還是挺你啦，繼續衝！');if(mem('weiya')===0)a.push('尾牙那次海產店辦得真熱鬧，大家到現在還在講。');if(mem('invoice')===0)a.push('同業都說我們老闆做事正派，連發票都不亂開。');a.push('老闆，這下我們真的不一樣了！','大家都說這間公司越做越好了。','繼續衝！下一個目標也不遠了。');return a[(S.ach||[]).length%a.length]}
 const ownerSays=q=>q>=90?'做得真漂亮！以後我的案子都找你。':q>=80?'不錯不錯，有需要再找你。':q>=65?'嗯，還可以啦。':q>=50?'有幾個地方不太滿意……':'下次我要考慮別家了。';
 function townKind(p){return /道路|人行道|側溝|排水|箱涵|拓寬|橋|鋪面/.test(p.name)?'road':(/裝修|修繕|漏水|防水|整修|整建/.test(p.name)&&!/新建|集合|大樓|廠房|校舍/.test(p.name))?'house':'bld'}
+const TOWN=[[0,'工寮旁的空地'],[5e6,'小聚落'],[5e7,'小鎮'],[5e8,'市鎮'],[3e9,'城市'],[2e10,'都會']];
+const townLv=()=>{const t=S.total||0;let i=0;TOWN.forEach((x,k)=>{if(t>=x[0])i=k});return i};
+function townBack(W,G){const lv=townLv(),n=[0,3,6,9,12,14][lv],hs=[0,16,26,44,70,104][lv],cs=['#cfe3ee','#bcd6e6','#a9c8dc','#96b9d1'];let s='',seed=7;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+  for(let i=0;i<n;i++){const w=14+rnd()*12,x=4+(W-20)*(i+rnd()*.6)/n,h=hs*(.45+rnd()*.55);s+=`<rect x="${x.toFixed(0)}" y="${(G-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="${cs[i%4]}"/>`;if(lv>=3&&h>40)for(let y=G-h+5;y<G-6;y+=9)s+=`<rect x="${(x+3).toFixed(0)}" y="${y.toFixed(0)}" width="${(w-6).toFixed(0)}" height="2" fill="#fff" opacity=".55"/>`}
+  if(S.lmOk)s+=`<g><rect x="236" y="${G-128}" width="20" height="128" fill="#8fb1c9"/><polygon points="236,${G-128} 246,${G-150} 256,${G-128}" fill="#7aa0bb"/><line x1="246" y1="${G-150}" x2="246" y2="${G-164}" stroke="#7aa0bb" stroke-width="2"/><circle cx="246" cy="${G-165}" r="2.5" fill="#ef476f"/></g>`;
+  if((S.tkDone||0)>0)s+=`<g><rect x="196" y="${G-34}" width="34" height="34" fill="#c9d9e4"/><path d="M196 ${G-34}a17 14 0 0 1 34 0z" fill="#a9c8dc"/></g>`;
+  if(lv>=4)s+=`<g opacity=".85"><rect x="0" y="${G-58}" width="${W}" height="4" fill="#9aa7b0"/>${[30,110,190,270,340].map(x=>`<rect x="${x}" y="${G-54}" width="5" height="54" fill="#aab6be"/>`).join('')}<rect x="${(S.t*6%(W+60)-60).toFixed(0)}" y="${G-66}" width="52" height="8" rx="3" fill="#2a9d8f"/></g>`;
+  return s}
+function townFront(W,G){const lv=townLv();let s='';
+  if(lv>=2)[40,120,200,280].forEach(x=>{s+=`<line x1="${x}" y1="${G}" x2="${x}" y2="${G-22}" stroke="#6b6b6b" stroke-width="2"/><circle cx="${x}" cy="${G-23}" r="3" fill="#ffe08a"/>`});
+  const cars=[0,0,1,2,3,4][lv],cc=['#ef476f','#3a86ff','#ffd166','#06d6a0'];for(let i=0;i<cars;i++){const x=((S.t*(18+i*7)+i*97)%(W+40))-30,y=G+(i%2?15:3);s+=`<g><rect x="${x.toFixed(0)}" y="${y}" width="20" height="8" rx="3" fill="${cc[i]}"/><rect x="${(x+4).toFixed(0)}" y="${y-4}" width="11" height="5" rx="2" fill="${cc[i]}"/></g>`}
+  return s}
 function townSVG(){
   const W=360,H=230,G=176,col=['#e76f51','#f4a261','#2a9d8f','#8ecae6','#e9c46a','#b56576'];let s='';
   s+=`<ellipse cx="70" cy="${G+4}" rx="140" ry="44" fill="#a8d5a2"/><ellipse cx="300" cy="${G+6}" rx="130" ry="38" fill="#9ccc94"/>`;
   s+=`<circle cx="322" cy="36" r="18" fill="#ffe08a"/><g fill="#fff" opacity=".9"><ellipse cx="70" cy="40" rx="30" ry="10"/><ellipse cx="92" cy="34" rx="20" ry="10"/><ellipse cx="220" cy="60" rx="24" ry="8"/></g>`;
+  s+=townBack(W,G);
   s+=`<g transform="translate(300,${G})">${hqSVG(S.tier||0,false)}</g>`;
-  (S.hist||[]).slice(0,6).forEach((h,i)=>{const x=6+i*50,hh=22+((h.price||0)>3e7?26:(h.price||0)>5e6?14:4),c=col[i%col.length];
-    s+=`<g opacity=".8"><rect x="${x}" y="${G-hh}" width="38" height="${hh}" fill="#fff8ea" stroke="#c9b48a"/><rect x="${x}" y="${G-hh-5}" width="38" height="6" fill="${c}"/>${[0,1].map(r=>`<rect x="${x+7}" y="${G-hh+6+r*12}" width="7" height="6" fill="#9cc3d9"/><rect x="${x+24}" y="${G-hh+6+r*12}" width="7" height="6" fill="#9cc3d9"/>`).join('')}</g>`});
+  (S.hist||[]).slice(0,6).forEach((h,i)=>{const x=6+i*50,hh=22+((h.price||0)>=5e8?70:(h.price||0)>=1e8?46:(h.price||0)>3e7?26:(h.price||0)>5e6?14:4),c=col[i%col.length];
+    s+=`<g opacity=".8"><rect x="${x}" y="${G-hh}" width="38" height="${hh}" fill="#fff8ea" stroke="#c9b48a"/><rect x="${x}" y="${G-hh-5}" width="38" height="6" fill="${c}"/>${Array.from({length:Math.max(2,Math.floor((hh-8)/12))},(_,r)=>r).map(r=>`<rect x="${x+7}" y="${G-hh+6+r*12}" width="7" height="6" fill="#9cc3d9"/><rect x="${x+24}" y="${G-hh+6+r*12}" width="7" height="6" fill="#9cc3d9"/>`).join('')}</g>`});
   [[14,G],[344,G],[180,G]].forEach(([tx,ty],i)=>{if(i===2&&S.jobs.length)return;s+=`<rect x="${tx-2}" y="${ty-14}" width="4" height="14" fill="#8b5e34"/><circle cx="${tx}" cy="${ty-20}" r="10" fill="#6ab04c"/>`});
   s+=`<rect x="0" y="${G}" width="${W}" height="26" fill="#9b9b9b"/><line x1="0" y1="${G+13}" x2="${W}" y2="${G+13}" stroke="#fff" stroke-width="3" stroke-dasharray="14 12"/>`;
   const jobs=S.jobs.slice(0,3),slot=jobs.length?W/jobs.length:W,pos=[];
@@ -1080,6 +1103,7 @@ function townSVG(){
       pos.push([cx,top-(crane?28:8)])}
     if((p.phase||'work')==='work'){const n=Math.min(3,1+Math.floor((p.price||0)/1e7));for(let w=0;w<n;w++){const wx=cx-20+w*20+(Math.floor(S.t*4+w)%2)*2;s+=`<g><circle cx="${wx}" cy="${G-13}" r="5" fill="#f4c095"/><rect x="${wx-5}" y="${G-19}" width="10" height="4" rx="2" fill="#ffd166"/><rect x="${wx-4}" y="${G-8}" width="8" height="8" fill="${['#3a86ff','#ef476f','#06d6a0'][w%3]}"/></g>`}}
   });
+  s+=townFront(W,G);
   if(!jobs.length)s+=`<g transform="translate(${W/2-40},${G-50})"><rect width="80" height="50" fill="#fff8ea" stroke="#7a6f5c"/><polygon points="-6,0 40,-22 86,0" fill="#e76f51"/><rect x="32" y="22" width="16" height="28" fill="#9c6b3f"/></g>`;
   return {svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="你的工地小鎮：施工中 ${S.jobs.length} 件，已完工 ${S.done||0} 件">${s}</svg>`,pos,jobs};
 }
@@ -1089,7 +1113,9 @@ function vTown(it){const t=townSVG(),ic={ev:'❗',pr:'📝',ac:'🔍',bh:'⏰',e
   if(it.find(x=>x.k==='cl'))b+=`<button class="bub" data-a="front" data-x="cl" style="left:84%;top:20%">💵 可以請款</button>`;
   if(it.find(x=>x.k==='cev'))b+=`<button class="bub" data-a="front" data-x="cev" style="left:18%;top:20%">✉️ 公司有事</button>`;
   const lots=S.jobs.length?`<div class="lots">${S.jobs.slice(0,3).map(p=>`<button data-a="goJob" data-x="${p.id}"><b>${jobIcon(p)} ${esc(p.name)}</b><span class="mbar"><i style="width:${Math.round(p.prog||0)}%"></i></span></button>`).join('')}</div>`:'';
-  return `<div class="town">${t.svg}${b}${lots}</div>`}
+  const lv=townLv(),nx=TOWN[lv+1],pc=nx?Math.min(100,Math.round(((S.total||0)-TOWN[lv][0])/(nx[0]-TOWN[lv][0])*100)):100;
+  const bar=`<div class="tlv"><b>🏘️ ${TOWN[lv][1]}</b><span class="mbar"><i style="width:${pc}%"></i></span><span class="sub">${nx?`累計完工 ${W(S.total||0)}／${W(nx[0])} → ${nx[1]}`:'你蓋出了一座都會'}</span></div>`;
+  return `<div class="town">${t.svg}${b}${lots}</div>${bar}`}
 function monthPL(){const g=S.jobs.filter(p=>(p.phase||'work')==='work').reduce((a,p)=>{const e=estPL(p);return a+Math.max(0,e.pf)/Math.max(30,p.cdur||p.dur||30)*30},0);
   const h=(S.hist||[]).slice(0,10),mr=h.length?Math.max(.05,h.reduce((a,x)=>a+x.profit,0)/Math.max(1,h.reduce((a,x)=>a+x.price,0))):.12,oh=overhead();
   return {g:Math.round(g),oh,pl:Math.round(g-oh),mr,be:Math.round(oh/mr)}}
@@ -1414,6 +1440,7 @@ function vLife(){
 `:`  <div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置的瀏覽器裡。換裝置或怕遺失，請複製存檔碼保存。版本 ${VERSION}</span>
   <div class="row">${btn('export','產生存檔碼',{o:1})}${btn('import','讀取下方存檔碼',{o:1})}</div><textarea id="io" aria-label="存檔碼" placeholder="存檔碼會出現在這裡；要讀取時把存檔碼貼在這裡"></textarea>${ioMsg?`<div class="alert">${ioMsg}</div>`:''}</div>
   ${vFeedback()}
+  <div class="card"><h2>遊戲模式</h2><div class="row" style="justify-content:space-between"><b>${easy()?'🌤️ 輕鬆模式':'🏗️ 寫實模式'}</b>${btn('modeAsk','切換',{o:1})}</div><span class="sub">${easy()?'後期風險較低，跳票時有金主紓困。':'照營造業的實際風險，周轉不過來會破產。'}${S.rescues?`　這一輪已紓困 ${S.rescues} 次。`:''}</span></div>${PAY.on?`<div class="card"><h2>完整版</h2><span class="sub">${M.full?'已解鎖完整版，謝謝你的支持。':`目前是試玩版，可以玩到${TIERN[PAY.freeTier]}。`}</span>${M.full?'':btn('unlockAsk','了解完整版',{o:1})}</div>`:''}
   ${vAbout()}${DEV?`<div class="card"><h2>開發測試用</h2><span class="sub">網址加上 ?dev=1 才會出現。直接跳過時間，用來快速看後面的內容。</span>${ffBar()}${(S.tier||0)<4?btn('cheatTier',`直接升到${TIERN[(S.tier||0)+1]}<small>測試用：補足資金、信譽和證照，馬上看下一階段的內容</small>`,{o:1}):''}</div>`:''}<div class="card"><h2>重新開始</h2><div class="row">${btn('reset',resetArm?'再按一次確認清除':'清除全部進度重來',{o:1})}</div></div>`}`;
 }
 function vGoal2(){
@@ -1468,7 +1495,7 @@ function live(){
   if(st.innerHTML!==h)st.innerHTML=h;
   const fm=document.getElementById('firmname'),ft=S.phase==='play'?S.firm:'';if(fm.textContent!==ft)fm.textContent=ft;
 }
-function render(){
+function render(){if(S&&S.phase==='play'&&S.mode==null){S.mode=S.t>1?'real':'easy';modeAsk()}
   dirty=false;const main=document.getElementById('main'),tabs=document.getElementById('tabs');
   const io=document.getElementById('io'),ioVal=io?io.value:'';
   let h;
@@ -1546,13 +1573,16 @@ const ACT={
  skill:k=>{const l=lv0(k),c=skCost(l);if(SK[k]&&skOpen(k)&&S.sp>=c&&l<skCap()){S.sk[k]=l+1;S.sp-=c}},
  win:()=>{if(!(S.tier||0)&&GOAL().every(x=>x[1])){S.won=true;S.tier=1;S.regT=S.t;S.decl={net:1000000,t:S.t};S.phase='win';refreshMarket();
    modal('公共工程怎麼投標',`<ul class="cl"><li>案源會出現<b>公共工程</b>。你看得到預算，看不到底價；標價最低、又在底價以內的廠商得標。</li><li>公告金額（150 萬）以上的標案要先繳<b>押標金</b>，開標後退還。</li><li>得標後、開工前要繳<b>履約保證金</b>（契約 10%），可以用現金或銀行保證書。</li><li>標價低於底價八成，要另繳<b>差額保證金</b>，也拿不到預付款。</li><li>機關付款不開票，但估驗、審核比較慢，驗收也比較嚴。</li><li>新登記的營造業以<b>登記資本額 100 萬</b>當作淨值，一年承攬總額不得超過淨值 20 倍，也就是 2,000 萬。之後每年 7 月以帳上淨值重新申報。</li><li>公司變大，每月管銷多 1 萬（記帳、保險、登記規費）；人員薪水另計。</li></ul>`);modal('營造業的人員規定',`<ul class="cl"><li>營造業屬於高風險事業，要有<b>職安業務主管</b>。工人未滿 30 人，老闆受訓後可以自己兼；30 人以上要聘<b>專職職安管理員</b>。</li><li>公共工程 150 萬以上要有<b>品管人員</b>（未達 2,000 萬可兼職）。老闆可以自己去受訓兼任，也可以聘品管人員，或送現場工程師去受訓。</li><li>老闆可以親自坐鎮一個工地，算 1 個派駐人力。</li><li>工程越大，建議派駐的人越多；人不夠，進度會慢、工安事故損失會變大。</li><li>這些都在「小鎮」的人員編制。</li></ul>`)}},
- win2:()=>{if(S.tier===1&&GOAL2().every(x=>x[1])){S.capital=Math.max(capitalNow(),3600000);S.tier=2;S.t2=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),3600000),t:S.t};S.phase='win';refreshMarket();
+ win2:()=>{if(S.tier===1&&GOAL2().every(x=>x[1])){if((S.tier||0)>=PAY.freeTier&&needFull()){fullModal();return}S.capital=Math.max(capitalNow(),3600000);S.tier=2;S.t2=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),3600000),t:S.t};S.phase='win';refreshMarket();
    modal('丙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 2,700 萬。案源開始出現<b>校舍整建、小型橋梁、透天住宅新建、老舊公寓整建、結構體分包</b>。</li><li>資本額 360 萬，申報淨值至少以 360 萬計，一年承攬上限 7,200 萬起。</li><li>每年 7 月底辦理<b>營造業評鑑</b>（第一、二、三級）。第三級不能承攬公共工程；第一級民間案比較容易得標。升乙等要連續 2 年第一級。</li><li>2,000 萬以上公共工程要<b>專職品管人員</b>，不能兼其他工程。</li><li>全公司工人 100 人以上，職安要再升級（遊戲中要 2 位職安管理員）。</li><li>配合工班上限 8 組，專長上限 6 級。</li></ul>`)}},
  win4:()=>{if(S.tier===3&&GOAL4().every(x=>x[1])){S.capital=Math.max(capitalNow(),22500000);S.tier=4;S.t4=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),22500000),t:S.t};S.phase='win';refreshMarket();modal('甲等綜合營造業的新規則',`<ul class="cl"><li>不限工程規模，<b>單案上限是資本額的 10 倍</b>。想接更大的案子，就要增資。</li><li>案源出現<b>捷運車站、醫院大樓、高科技商辦、高科技廠房、造鎮型集合住宅</b>（後兩種要信譽 80、85）。</li><li>2 億以上公共工程要有 <b>2 位專職品管</b>。工人 300 人、500 人以上，職安人員要再增加。</li><li>評鑑第一級的門檻提高為近一年完工 5 億。</li><li>工班上限 12 組，專長上限 10 級。</li></ul>`)}},
  win5:()=>{if(S.tier===4&&!S.ended&&GOAL5().every(x=>x[1])){S.ended=true;S.phase='win';S.endType=endingOf();M.ends=M.ends||[];if(!M.ends.includes(S.endType[0]))M.ends.push(S.endType[0]);M.lives.push({n:M.life,firm:S.firm,months:Math.floor(S.t/30),done:S.done,peak:S.peak,end:'完成終章：'+S.endType[0]})}},
  win3:()=>{if(S.tier===2&&GOAL3().every(x=>x[1])){S.phase='win';S.capital=Math.max(capitalNow(),12000000);S.tier=3;S.t3=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),12000000),t:S.t};refreshMarket();modal('乙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 9,000 萬。案源開始出現<b>公共圖書館、道路拓寬、集合住宅、廠房、大型建案結構分包</b>。</li><li>承攬金額 5,000 萬以上，施工期間要派駐<b>工地主任</b>，而且不能兼其他工地。</li><li>工地越大，建議派駐人力越多（最多 3 人）；大案也開始出現混凝土試體、模板支撐、開挖鄰損等事件。</li><li>評鑑第一級的門檻提高為近一年完工 1.5 億。</li><li>工班上限 10 組，專長上限 8 級。</li></ul>`);S.phase='win'}},
  hirePE:()=>{if(!S.pe&&S.rep>=50&&S.cash>=peFee()){S.pe=true;S.peT=S.t;S.cash-=peFee();log(`聘請一位土木技師擔任專任工程人員，付證照費 ${W(peFee())}。`)}},
  ipoGo:()=>ipoGo(),
+ setMode:x=>{S.mode=x==='easy'?'easy':'real';if(S.mode==='easy')S.bankCut=1;S.modals=S.modals.filter(m=>m.title!=='選擇遊戲模式');log(`切換為${S.mode==='easy'?'輕鬆':'寫實'}模式。`)},
+ modeAsk:()=>modeAsk(),
+ unlockAsk:()=>fullModal(),
  tkProp:x=>{const j=S.mkt.find(q=>q.id===+x);if(j&&j.tk&&(j.prop||0)<2&&useAp(2))j.prop=(j.prop||0)+1},
  tkBid:x=>{const[a,b]=x.split(',');bidTk(+a,b)},
  pbid:x=>{const[a,b,c]=x.split(',');const j=S.mkt.find(q=>q.id===+a);if(j&&j.tk)return;if(j&&c!=='go'&&pol().minM){const r=+b.slice(1)/100,m=Math.round((r-(1-j.m/100))/r*100);if(m<pol().minM)return modal('低於公司毛利目標',`${say('mei',`老闆，投 ${b.slice(1)}% 預估毛利只有約 ${m}%，低於公司方針的 ${pol().minM}%。`)}<p>要例外投標嗎？</p>${btn('pbid','例外投標',{arg:x+',go'})}`)}S.modals=S.modals.filter(q=>q.title!=='低於公司毛利目標');bidPub(+a,b)},

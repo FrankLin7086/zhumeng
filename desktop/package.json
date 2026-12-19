@@ -1,0 +1,18 @@
+{
+  "name": "zhumeng-desktop",
+  "productName": "ZhumengRensheng",
+  "version": "1.14.0",
+  "description": "築夢人生 桌面版（Windows / Steam 用）",
+  "main": "main.js",
+  "author": "築記",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-packager . ZhumengRensheng --platform=win32 --arch=x64 --out=dist --overwrite --ignore=^/dist"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "@electron/packager": "^18.3.0"
+  }
+}

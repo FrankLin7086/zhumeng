@@ -11,6 +11,7 @@ function one(){
  const click=(q,i=0)=>{const b=[...d.querySelectorAll(q)].filter(x=>!x.disabled)[i];if(b)b.click();return !!b};
  const ok=()=>{let n=0;while(g.S.modals.length&&n++<50)g.ACT.ok()};
  d.getElementById('pname').value='機';click('[data-a=tutStart]',3);for(let i=0;i<20&&g.S.phase==='tut';i++){if(!click('[data-a=tutPick]'))if(!click('[data-a=tutNext]'))click('[data-a=tutFinish]')}ok();
+ g.S.mode=process.env.MODE||'real';g.S.modals=g.S.modals.filter(m=>m.title!=='選擇遊戲模式');
  if(IDLE)g.S.pol=Object.assign({},g.S.pol||{},{bid:true});
  const S=()=>g.S,A=g.ACT,tierAt={},log=[];let min4=null,manual=0,busts=0,day=0,maxTier=0,erUsed=0,minCash=1e18,tkBid=0,tkWon=0,endAt=null,endType=null;const ipoAt={};
  const SKORD=['est','bargain','fin','site','pr','biz','qc','safety','lead','net','law','doc'];

@@ -1,0 +1,29 @@
+name: 桌面版打包
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+jobs:
+  win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 複製遊戲檔
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp index.html manifest.webmanifest sw.js privacy.html desktop/app/
+          cp -r icons desktop/app/
+      - name: 安裝與打包
+        working-directory: desktop
+        run: |
+          npm install
+          npm run pack:win
+      - uses: actions/upload-artifact@v5
+        with:
+          name: zhumeng-win-x64
+          path: desktop/dist/ZhumengRensheng-win32-x64

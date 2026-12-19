@@ -3,3 +3,6 @@ app/www/
 *.jks
 *.keystore
 .DS_Store
+desktop/node_modules/
+desktop/dist/
+desktop/app/
