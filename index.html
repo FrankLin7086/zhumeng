@@ -173,7 +173,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.16.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.16.1';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -522,7 +522,7 @@ const qc2Ok=p=>p.price<2e8||onSite(p).some(f=>f.k==='qc'&&f.id!==p.qcBy&&qcLoad(
 const qcOk=p=>{if(!needQC(p))return true;if(qcFull(p)){const f=sById(p.qcBy);return !!f&&f.k==='qc'&&qcLoad(f)===1&&qc2Ok(p)}if(p.qcBy===-1)return !!S.bossQC&&bossQcLoad()<=2;const f=sById(p.qcBy);if(!f)return false;return f.k==='qc'?qcLoad(f)<=3:!!f.cert&&(p.st||[]).includes(f.id)};
 const qcCands=p=>qcFull(p)?(S.staff||[]).filter(f=>f.k==='qc'&&(qcLoad(f)===0||(p.qcBy===f.id&&qcLoad(f)===1))):(S.staff||[]).filter(f=>(f.k==='qc'&&(qcLoad(f)<3||p.qcBy===f.id))||(f.cert&&((p.st||[]).includes(f.id))));
 function startBlock(p){const r=[];
-  if((S.tier||0)>=1&&!S.bossSafe)r.push('營造業要有職安業務主管：老闆還沒去上丙種職安業務主管訓練（公司 → 人員編制）');
+  if((S.tier||0)>=1&&!S.bossSafe&&!hasSafe())r.push('營造業要有職安業務主管：請老闆去上丙種職安業務主管訓練，或聘一位職安管理員（公司 → 人員）');
   if(needQC(p)&&!qcOk(p))r.push('公共工程 150 萬以上要指定品管人員');
   {const w=workers()+jobWorkers(p),need=w>=500?4:w>=300?3:w>=100?2:0,have=(S.staff||[]).filter(f=>f.k==='safe').length;if(need&&have<need)r.push(`開工後全公司工人約 ${w} 人，依職業安全衛生管理辦法要有更多職安人員（遊戲中要 ${need} 位職安管理員，目前 ${have} 位）`)}
   if(p.price>=5e7&&!onSite(p).some(f=>f.k==='chief'))r.push('承攬金額 5,000 萬以上，施工期間要派駐工地主任（營造業法第 30 條），而且不能兼其他工地');
@@ -542,7 +542,8 @@ const listCost=()=>[0,300000,800000,1500000][S.ipo||0];
 const overhead=()=>hqCost()+listCost()+35000+(S.crews-1)*8000+(S.ohx||0)+(S.staff||[]).reduce((a,f)=>a+salary(f),0)+((S.tier||0)>=1?10000:0)+(S.pe?PE_SAL:0)+(S.sal||0);
 // 時間暫停前，先讓授權的主管處理開工準備與驗收；處理不了的才真的等老闆
 function autoPending(){if(S.phase!=='play'||S.modals.length)return;for(const p of S.jobs.slice()){if(p.phase==='proc')autoPrep(p);else if(p.phase==='accept')autoAcc(p)}}
-const blocked=()=>!!S.cev||S.jobs.some(p=>p.wait||p.phase==='proc'||p.phase==='accept');
+// 等開工的工程如果還缺條件（缺人、缺訓練、等許可），時間照走：行動力才回得來，其他工地也不會被卡住
+const blocked=()=>!!S.cev||S.jobs.some(p=>p.wait||(p.phase==='proc'&&!startBlock(p).length)||p.phase==='accept');
 const UNL={scout:1,nego:1,proc:2,prep:3},has=k=>S.done>=UNL[k]||S.won;
 function useAp(n){if(S.ap<n)return false;if(S.ap>=apMax())S.apT=S.t;S.ap-=n;return true}
 const xpNeed=()=>3+Math.floor(S.lvl*1.5);
@@ -1296,7 +1297,7 @@ function vStaff(){
   const st=S.staff||[],cap=S.crews*3,w=workers(),t=S.tier||0;
   const where=f=>{const j=S.jobs.find(p=>(p.st||[]).includes(f.id)),a=[];if(j)a.push('派駐 '+esc(j.name));if(f.k==='qc'&&qcLoad(f))a.push(`兼 ${qcLoad(f)} 個工程的品管`);if(f.k==='safe')a.push('公司職安');return a.join('，')||'待命'};
   return `<div class="card"><h2>人員編制</h2>
-  <div class="kv"><span>全公司工人</span><span>約 ${w} 人${w>=30&&!hasSafe()?'　<b class="neg">要設職安管理員</b>':''}</span><span>老闆的證照</span><span>${S.bossQC?'品管結業證書':'—'}</span><span>職安業務主管</span><span>${S.bossSafe?'老闆已受訓（丙種）':t>=1?'<b class="neg">未設置</b>':'未受訓（工程行階段可不設）'}</span>${S.pe?`<span>專任工程人員</span><span>土木技師，月薪 ${W(PE_SAL)}</span>`:''}
+  <div class="kv"><span>全公司工人</span><span>約 ${w} 人${w>=30&&!hasSafe()?'　<b class="neg">要設職安管理員</b>':''}</span><span>老闆的證照</span><span>${S.bossQC?'品管結業證書':'—'}</span><span>職安業務主管</span><span>${S.bossSafe?'老闆已受訓（丙種）':hasSafe()?'由職安管理員擔任':t>=1?'<b class="neg">未設置</b>':'未受訓（工程行階段可不設）'}</span>${S.pe?`<span>專任工程人員</span><span>土木技師，月薪 ${W(PE_SAL)}</span>`:''}
   ${st.map(f=>`<span>${ROLE[f.k].n}${f.cert?'（品管證）':''}</span><span>${EXP[f.e||0][0]}，年資 ${yrs(f).toFixed(1)} 年，月薪 ${W(salary(f))}<br>${where(f)}</span>`).join('')}</div>
   ${S.bossQC||t<1?'':btn('bossQC','老闆去上公共工程品質管理訓練（2 點）<small>學費 2 萬。之後老闆可以兼 2 個工程的品管。</small>',{o:1,dis:S.ap<2||S.cash<20000})}
   ${S.bossSafe?'':btn('bossSafe','老闆去上丙種職安業務主管訓練（2 點）<small>學費 1 萬。營造業必備；工人未滿 30 人時老闆可以自己兼。</small>',{o:1,dis:S.ap<2||S.cash<10000})}

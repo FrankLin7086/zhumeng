@@ -94,4 +94,10 @@ for(const mode of ['easy','real'])for(const [i,bm] of [[0,'low'],[1,'mid'],[2,'h
 {const {g,w,d,draw,close}=boot();close();g.S.total=1.6e6;ok('累計完工 160 萬已是小聚落',w.eval('TOWN[townLv()][1]')==='小聚落');
  g.S.total=0;g.S.done=0;w.Math.random=()=>0.001;g.ACT.bid(g.S.mkt.find(x=>!x.floor).id+',mid,none');w.Math.random=w.__rnd;close();g.S.sp=1;g.ACT.tab('home');draw();const t=d.getElementById('main').textContent;
  ok('第一案開工後首頁先顯示工程進度與預估獲利',/工程進度/.test(t)&&/預估獲利/.test(t)&&t.indexOf('工程進度')<t.indexOf('專長點數'))}
+// 19. 缺開工條件時時間照走；有職安管理員就不必老闆受訓（v1.16.1）
+{const {g,w,close}=boot();g.ACT.cheatTier();close();g.S.bossSafe=false;g.S.staff=[];g.S.ap=0;g.S.cash=2e6;
+ const p={id:g.S.nid++,name:'卡住測試',own:'pri',price:8e5,cost:6e5,spent:0,extra:0,pen:0,prog:0,phase:'proc',dur:30,t0:g.S.t,deadline:g.S.t+40,st:[],used:[],ev:[],pays:[],rec:30,q:80,crew:'std',mat:'batch',tr:[]};g.S.jobs=[p];
+ ok('缺職安主管時不能開工，但時間不暫停',w.eval('startBlock')(p).length>0&&!w.eval('blocked()'));
+ const t0=g.S.t;g.advance(5,false);close();ok('時間推進後行動力會回復',g.S.t>t0&&g.S.ap>=2,`行動力 ${g.S.ap}`);
+ g.ACT.hireS('safe,0');close();ok('聘了職安管理員就能開工',!w.eval('startBlock')(p).some(x=>/職安業務主管/.test(x)))}
 const fails=res.filter(r=>r[0]==='❌').length;res.forEach(r=>console.log(r.join(' ')));console.log(`通過 ${res.length-fails}/${res.length}`);process.exit(fails?1:0)
