@@ -100,4 +100,9 @@ for(const mode of ['easy','real'])for(const [i,bm] of [[0,'low'],[1,'mid'],[2,'h
  ok('缺職安主管時不能開工，但時間不暫停',w.eval('startBlock')(p).length>0&&!w.eval('blocked()'));
  const t0=g.S.t;g.advance(5,false);close();ok('時間推進後行動力會回復',g.S.t>t0&&g.S.ap>=2,`行動力 ${g.S.ap}`);
  g.ACT.hireS('safe,0');close();ok('聘了職安管理員就能開工',!w.eval('startBlock')(p).some(x=>/職安業務主管/.test(x)))}
+// 20. 承攬總額＝未完工工程造價扣除已估驗計價（認定辦法第 6 條；v1.16.2）
+{const {g,w,close}=boot();g.ACT.cheatTier();close();g.S.award=[{t:g.S.t,amt:9e7}];
+ g.S.jobs=[{id:1,price:4.1e7,pays:[{pct:.2,fired:true},{pct:.24,fired:true},{pct:.56,fired:false}]}];g.S.decl={net:3.2e6,t:g.S.t};
+ const used=w.eval('yearUsed()'),lim=w.eval('capLimit()');ok('範例：契約 4,100 萬、已估驗 44% → 承攬總額 2,296 萬，上限 6,400 萬',Math.round(used)===22960000&&lim===64000000,`${used} / ${lim}`);
+ ok('已完工或過去得標的金額不占額度',w.eval('canTake(4e7)')&&!w.eval('canTake(4.2e7)'))}
 const fails=res.filter(r=>r[0]==='❌').length;res.forEach(r=>console.log(r.join(' ')));console.log(`通過 ${res.length-fails}/${res.length}`);process.exit(fails?1:0)
