@@ -2,16 +2,17 @@
 const {JSDOM,VirtualConsole}=require('jsdom');const fs=require('fs');
 const HTML=fs.readFileSync(process.env.HTML||'/home/claude/zhumeng/index.html','utf8').replace('S.hist.unshift({n:p.name,price:p.price,profit,q});','(window.__h=window.__h||[]).push({tk:p.tk||0,own:p.own,price:p.price,profit,q,tier:S.tier||0});S.hist.unshift({n:p.name,price:p.price,profit,q});');
 if(!HTML.includes('window.__h='))throw new Error('hook');
+const HTML2=HTML.replace('let amt=evAmt(p,card,ch,e);S.cash-=amt;','let amt=evAmt(p,card,ch,e);if((S.tier||0)>=4&&amt>(window.__mx||0)){window.__mx=amt;window.__mxr=amt/Math.max(1,S.cash)}S.cash-=amt;');if(HTML2===HTML)throw new Error('hook2');
 const STRAT0=process.env.STRAT||'cons',STRAT={tk:'cons',tkx:'cons',ipo:'eq'}[STRAT0]||STRAT0,TKD={tk:'a',tkx:'c',ipo:'b'}[STRAT0],IPO=STRAT0==='ipo',IDLE=STRAT==='idle',NEW=STRAT==='newbie',BS=IDLE?'cons':NEW?'agg':null,RUNS=+process.env.RUNS||10,DAYS=+process.env.DAYS||5400;
 function one(){
  const vc=new VirtualConsole();const errs=[];vc.on('jsdomError',e=>errs.push(e.message));
- const dom=new JSDOM(HTML,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,virtualConsole:vc});
+ const dom=new JSDOM(HTML2,{runScripts:'dangerously',url:'https://x.test/',pretendToBeVisual:true,virtualConsole:vc});
  const w=dom.window,d=w.document,g=w.__g;w.scrollTo=()=>{};const E=x=>w.eval(x);
  const click=(q,i=0)=>{const b=[...d.querySelectorAll(q)].filter(x=>!x.disabled)[i];if(b)b.click();return !!b};
  const ok=()=>{let n=0;while(g.S.modals.length&&n++<50)g.ACT.ok()};
  d.getElementById('pname').value='機';click('[data-a=tutStart]',3);for(let i=0;i<20&&g.S.phase==='tut';i++){if(!click('[data-a=tutPick]'))if(!click('[data-a=tutNext]'))click('[data-a=tutFinish]')}ok();
  if(IDLE)g.S.pol=Object.assign({},g.S.pol||{},{bid:true});
- const S=()=>g.S,A=g.ACT,tierAt={},log=[];let manual=0,busts=0,day=0,maxTier=0,erUsed=0,minCash=1e18,tkBid=0,tkWon=0,endAt=null,endType=null;const ipoAt={};
+ const S=()=>g.S,A=g.ACT,tierAt={},log=[];let min4=null,manual=0,busts=0,day=0,maxTier=0,erUsed=0,minCash=1e18,tkBid=0,tkWon=0,endAt=null,endType=null;const ipoAt={};
  const SKORD=['est','bargain','fin','site','pr','biz','qc','safety','lead','net','law','doc'];
  const oh=()=>E('overhead()'),has=k=>S().staff.some(f=>f.k===k);
  const free=k=>S().staff.find(f=>(k?f.k===k:(f.k==='field'||f.k==='chief'))&&!S().jobs.some(q=>(q.st||[]).includes(f.id)));
@@ -20,7 +21,7 @@ function one(){
   if(S().ended&&endAt==null){endAt=day;endType=S().endType&&S().endType[0]}
   if(S().phase==='win'){A.cont();ok()}
   ok();const s=S(),t=s.tier||0;maxTier=Math.max(maxTier,t);if(tierAt[t]==null)tierAt[t]=day;
-  if(s.cash<minCash&&day>10)minCash=s.cash;
+  if(s.cash<minCash&&day>10)minCash=s.cash;if(t>=4&&(min4==null||s.cash/1e4<min4))min4=Math.round(s.cash/1e4);
   // 專長
   for(let i=0;i<6&&s.sp;i++){const k=SKORD.find(k=>E(`skOpen('${k}')`)&&E(`lv0('${k}')`)<E('skCap()')&&s.sp>=E(`skCost(lv0('${k}'))`));if(!k)break;A.skill(k)}
   // 法定人員
@@ -76,7 +77,7 @@ function one(){
   const upg=()=>{s.loans.filter(l=>l.kind==='priv'&&s.cash>l.amt*1.5).forEach(l=>A.repay(l.id));A.capRe&&A.capRe();ok();A.win();A.win2&&A.win2();A.win3&&A.win3();A.win4&&A.win4();A.win5&&A.win5();ok()};
   if(day%15===0)upg();
   if(IPO&&day%15===0&&t>=3){const st=s.ipo||0;if(st===0&&E('capitalNow()')<5e7&&E('netWorth()')-E('capitalNow()')>1e6){A.capRe&&A.capRe();ok()}if(st===2&&E('capitalNow()')<6e8){A.capRe&&A.capRe();ok()}A.ipoGo();ok();if((s.ipo||0)>st)ipoAt[s.ipo]=day}
-  if(process.env.DBG&&(IDLE||day%25===0)&&t>=+(process.env.DBGT||0))console.log(day,"t",t,"oh",Math.round(oh()/1e4),"staff",s.staff.map(f=>f.k[0]).join(""),"loans",Math.round(s.loans.reduce((a,l)=>a+l.amt,0)/1e4),"cap",Math.round(E("capLimit()")/1e4),"used",Math.round(E("yearUsed()")/1e4),"recv",Math.round(s.recv.reduce((a,r)=>a+r.amt,0)/1e4),"cash",Math.round(s.cash/1e4),"own",(s.own??1).toFixed(2),"capital",Math.round(E("capitalNow()")/1e4),"ev",(s.evals||[]).map(e=>e.g).join(""),"c5",Math.round((s.comp||[]).filter(c=>s.t-c.t<1800).reduce((a,c)=>a+c.price,0)/1e4),"jobs",s.jobs.map(p=>p.phase+(p.wait?"W":"")+Math.round(p.prog)).join(" "),"mkt",s.mkt.length,"crews",s.crews,"phase",s.phase,"modals",s.modals.length,"fcmin",Math.round(E("forecast()").min/1e4));
+  if(process.env.DBG&&(IDLE||day%25===0)&&t>=+(process.env.DBGT||0))console.log(day,"t",t,"oh",Math.round(oh()/1e4),"staff",s.staff.map(f=>f.k[0]).join(""),"loans",Math.round(s.loans.reduce((a,l)=>a+l.amt,0)/1e4),"cap",Math.round(E("capLimit()")/1e4),"used",Math.round(E("yearUsed()")/1e4),"recv",Math.round(s.recv.reduce((a,r)=>a+r.amt,0)/1e4),"cash",Math.round(s.cash/1e4),"own",(s.own??1).toFixed(2),"capital",Math.round(E("capitalNow()")/1e4),"ev",(s.evals||[]).map(e=>e.g).join(""),"c5",Math.round((s.comp||[]).filter(c=>s.t-c.t<1800).reduce((a,c)=>a+c.price,0)/1e4),"jobs",s.jobs.map(p=>p.phase+(p.wait?"W":"")+Math.round(p.prog)).join(" "),"mkt",s.mkt.length,"crews",s.crews,"phase",s.phase,"modals",s.modals.length,"fcmin",Math.round(E("forecast()").min/1e4),"rep",s.rep.toFixed(1),"purse",Math.round((s.purse||0)/1e4),"done",s.done,"yr",Math.round((s.yrPL||0)/1e4));
   if(process.env.DBG&&day%100===0)for(const p of s.jobs.filter(p=>p.phase==="proc").slice(0,1))console.log("  BLOCK",p.own,p.price,JSON.stringify(E(`startBlock(S.jobs.find(x=>x.id===${p.id}))`)),"crew",p.crew,"mat",p.mat,"pb",p.pb,p.pbOn);
   if(process.env.DBG2&&day%360===359&&t>=2)console.log("EV",JSON.stringify(E("(()=>{const yr=(S.comp||[]).filter(c=>S.t-c.t<360);return {n:yr.length,val:Math.round(yr.reduce((a,c)=>a+c.price,0)/1e4),aq:Math.round(yr.reduce((a,c)=>a+c.q,0)/Math.max(1,yr.length)),lates:yr.filter(c=>c.late>10).length,acc:(S.accLog||[]).filter(t=>S.t-t<360).length}})()")));
   if(IDLE){g.advance(29,true);g.advance(1,false);day+=30}else{g.advance(1,false);day++}
@@ -84,7 +85,7 @@ function one(){
  }
  const s=S();
  const H=w.__h||[],agg=f=>{const x=H.filter(f);return {n:x.length,rev:Math.round(x.reduce((a,c)=>a+c.price,0)/1e4),pf:Math.round(x.reduce((a,c)=>a+c.profit,0)/1e4),q:x.length?Math.round(x.reduce((a,c)=>a+c.q,0)/x.length):0}};
- return {strat:STRAT0,stuck:s.jobs.filter(p=>p.phase==='proc'&&s.t-p.t0>60).length,tkBid,tkWon,tk:agg(c=>c.tk),pubBig:agg(c=>!c.tk&&c.own==='pub'&&c.tier>=4),pri4:agg(c=>c.own!=='pub'&&c.tier>=4),t4all:agg(c=>c.tier>=4),ipo:s.ipo||0,ipoRec:s.ipoRec||null,lmQ:s.lmQ==null?null:Math.round(s.lmQ),q4:(H.filter(c=>c.tier>=4&&c.price>=1e8).reduce((a,c)=>a+c.q,0)/Math.max(1,H.filter(c=>c.tier>=4&&c.price>=1e8).length))|0,net5:(()=>{const y=(s.plHist||[]).slice(-5);return y.length?+(y.reduce((a,h)=>a+h.pl,0)/1e4/y.length).toFixed(0):0})(),ipoAt,endAt,endType,pl:(s.plHist||[]).slice(-6).map(h=>+(h.pl/h.cap*100).toFixed(1)),manual30:+(manual/Math.max(1,day/30)).toFixed(1),end:s.phase+s.tier,busts,days:day,tierAt,maxTier,erUsed,own:+(s.own??1).toFixed(2),cash:Math.round(s.cash/1e4),cap:Math.round(E('capitalNow()')/1e4),done:s.done,rep:Math.round(s.rep),minCash:Math.round(minCash/1e4),log:log.join(','),errs:errs.slice(0,2)};
+ return {strat:STRAT0,stuck:s.jobs.filter(p=>p.phase==='proc'&&s.t-p.t0>60).length,tkBid,tkWon,tk:agg(c=>c.tk),pubBig:agg(c=>!c.tk&&c.own==='pub'&&c.tier>=4),pri4:agg(c=>c.own!=='pub'&&c.tier>=4),t4all:agg(c=>c.tier>=4),maxEv:Math.round((w.__mx||0)/1e4),maxEvCash:+((w.__mxr||0)*100).toFixed(0),lossY:(s.plHist||[]).filter(h=>h.cap>=1e8&&h.pl<0).length,min4,ipo:s.ipo||0,ipoRec:s.ipoRec||null,lmQ:s.lmQ==null?null:Math.round(s.lmQ),q4:(H.filter(c=>c.tier>=4&&c.price>=1e8).reduce((a,c)=>a+c.q,0)/Math.max(1,H.filter(c=>c.tier>=4&&c.price>=1e8).length))|0,net5:(()=>{const y=(s.plHist||[]).slice(-5);return y.length?+(y.reduce((a,h)=>a+h.pl,0)/1e4/y.length).toFixed(0):0})(),ipoAt,endAt,endType,pl:(s.plHist||[]).slice(-6).map(h=>+(h.pl/h.cap*100).toFixed(1)),manual30:+(manual/Math.max(1,day/30)).toFixed(1),end:s.phase+s.tier,busts,days:day,tierAt,maxTier,erUsed,own:+(s.own??1).toFixed(2),cash:Math.round(s.cash/1e4),cap:Math.round(E('capitalNow()')/1e4),done:s.done,rep:Math.round(s.rep),minCash:Math.round(minCash/1e4),log:log.join(','),errs:errs.slice(0,2)};
 }
 const out=[];for(let i=0;i<RUNS;i++){const r=one();out.push(r);console.log(JSON.stringify(r))}
 process.exit(0);

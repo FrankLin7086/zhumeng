@@ -22,6 +22,8 @@ for f in sorted(glob.glob('/tmp/zt/r110/*.txt')):
     rec=[r['ipoRec'] for r in rs if r.get('ipoRec')]
     if rec:print(f"   股東會 達標{sum(x['hit'] for x in rec)} 未達標{sum(x['miss'] for x in rec)}")
     print(f"   甲等億元以上案平均品質 {st.mean([r['q4'] for r in rs if r['q4']] or [0]):.0f}｜近5年年均淨利中位 {med([r['net5'] for r in rs])}萬")
+    m4=[r for r in rs if r.get('min4') is not None]
+    if m4:print(f"   甲等後：單一事件最大損失 中位{med([r['maxEv'] for r in m4])}萬 最大{max(r['maxEv'] for r in m4)}萬（占當時現金 中位{med([r['maxEvCash'] for r in m4])}% 最大{max(r['maxEvCash'] for r in m4)}%）｜現金最低點 中位{med([r['min4'] for r in m4])}萬 最低{min(r['min4'] for r in m4)}萬｜現金曾為負 {sum(r['min4']<0 for r in m4)}/{len(m4)}｜虧損年度合計 {sum(r['lossY'] for r in m4)}")
     errs=[e for r in rs for e in r['errs']]
     if errs or bad:print('   ERR',errs[:3],bad[:2])
 print('總局數',T)
