@@ -165,6 +165,18 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 .plrow{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;background:#fffaf0;border-radius:12px;padding:8px 10px}
 .ltabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;position:sticky;top:96px;z-index:4;background:var(--bg);padding:4px 0}.ltabs button{border:0;border-radius:12px;background:#fff;font:inherit;font-size:11.5px;padding:6px 0;cursor:pointer;position:relative;box-shadow:0 2px 0 var(--soft);color:var(--ink)}.ltabs button i{display:block;font-style:normal;font-size:18px}.ltabs button.on{background:#ffe8a3;font-weight:900}.ltabs .dot{position:absolute;top:4px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
 .scene{background:#e4f5fb;border-radius:16px;overflow:hidden;display:flex;justify-content:center}.sceneart{width:100%;max-height:220px;display:block}
+/* v1.18 手機體驗：字級、說明收合、動態回饋 */
+.sub,.log,.plrow,.tlv,.prow .pw,.prow .pm{font-size:14px}.kv span:nth-child(odd){font-size:13px}button.btn small{font-size:13px}.chip{font-size:13px}.memo .mh span{font-size:13px}.quick button small{font-size:12px}
+.lots button{min-height:44px;padding:6px 8px;font-size:12px}.lots b{font-size:13px}
+.q{font:inherit;font-size:14px;color:#1f7a6f;background:none;border:0;padding:10px 4px;min-height:44px;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.sticky{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--card,#fff);padding:8px 0 4px;z-index:5;box-shadow:0 -8px 8px -8px rgba(0,0,0,.12)}
+.seg.wrap{flex-wrap:wrap}.seg.wrap button.btn{flex:1 1 45%}
+.fxf{position:fixed;z-index:60;font-weight:800;font-size:16px;pointer-events:none;animation:fxf 1.4s ease-out forwards;text-shadow:0 1px 0 #fff}.fxf.pos{color:#1f8f7a}.fxf.neg{color:#c0392b}
+@keyframes fxf{0%{opacity:0;transform:translateY(4px)}15%{opacity:1}100%{opacity:0;transform:translateY(34px)}}
+.fxc{position:fixed;top:-20px;z-index:70;pointer-events:none;font-size:20px;animation:fxc linear forwards}
+@keyframes fxc{to{transform:translateY(105vh) rotate(540deg);opacity:.7}}
+.bump{animation:bump .35s ease-out}@keyframes bump{40%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.fxf,.fxc,.bump{animation:none;display:none}}
 </style>
 </head>
 <body>
@@ -176,7 +188,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.17.2';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -499,6 +511,18 @@ const W=n=>{if(Math.abs(n)>=1e8){const y=Math.round(n/1e6)/100;return (y<0?'−'
 const dateStr=t=>`第 ${Math.floor(t/360)+1} 年 ${Math.floor(t%360/30)+1} 月 ${Math.floor(t%30)+1} 日`;
 const lv0=k=>S.sk[k]||0,lv=k=>{const l=lv0(k);return l<=3?l:3+(l-3)*.5}, perk=id=>M.perks.includes(id);
 function log(m){if(S._q)return;S.log.unshift({t:S.t,m});if(S.log.length>40)S.log.length=40;dirty=true}
+let tipOpen=null,_ac=null,_fxCash=null,_fxS=null;
+const sfxOn=()=>M.sfx!==0,vibOn=()=>M.vib!==0;
+function sfx(k){if(!sfxOn())return;try{_ac=_ac||new (window.AudioContext||window.webkitAudioContext)();if(_ac.state==='suspended')_ac.resume();
+  const seq={tap:[[660,.03,.04]],coin:[[880,.07,.09],[1320,.12,.09]],done:[[523,.1,.1],[659,.1,.1],[784,.1,.1],[1047,.22,.12]],up:[[392,.12,.1],[523,.12,.1],[659,.12,.1],[784,.12,.1],[1047,.3,.12]],bad:[[220,.18,.08],[165,.25,.08]]}[k]||[];
+  let t=_ac.currentTime;for(const[f,d,v]of seq){const o=_ac.createOscillator(),g=_ac.createGain();o.type=k==='bad'?'sawtooth':'triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(_ac.destination);o.start(t);o.stop(t+d+.02);t+=d*.85}}catch(e){}}
+function buzz(ms){if(vibOn()&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
+function fxParty(big){sfx(big?'up':'done');buzz(big?[30,40,30,40,60]:[20,30,40]);try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const em=big?['🎉','🏗️','⭐','🎊','🏢']:['🎉','✨','🧱','⭐'];for(let i=0;i<(big?34:18);i++){const d=document.createElement('div');d.className='fxc';d.textContent=em[i%em.length];d.style.left=(Math.random()*96)+'vw';d.style.animationDuration=(1.6+Math.random()*1.6)+'s';d.style.animationDelay=(Math.random()*.5)+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}catch(e){}}
+function fxCashTick(){try{if(!S||S.phase!=='play'){_fxCash=null;return}if(_fxS!==S||_fxCash==null){_fxS=S;_fxCash=S.cash;return}const d=S.cash-_fxCash;_fxCash=S.cash;
+  if(Math.abs(d)<Math.max(2e4,Math.abs(S.cash)*.015))return;const el=document.querySelector('[title="現金"]');if(!el)return;const r=el.getBoundingClientRect(),f=document.createElement('div');f.className='fxf '+(d>0?'pos':'neg');f.textContent=(d>0?'+':'−')+W(Math.abs(d));f.style.left=r.left+'px';f.style.top=(r.bottom-2)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),1500);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');if(d>0){sfx('coin');buzz(15)}}catch(e){}}
+setInterval(fxCashTick,400);
+const tip=(id,label,html)=>`<button class="q" data-a="tip" data-x="${id}" aria-expanded="${tipOpen===id}">${tipOpen===id?'▾':'？'} ${label}</button>${tipOpen===id?`<span class="sub">${html}</span>`:''}`;
 function modal(title,body,okL){S.modals.push(okL?{title,body,okL}:{title,body});dirty=true}
 
 function newRun(skipTut,keep){
@@ -865,7 +889,7 @@ function complete(p,note){
   {const l0=townLv();S.done++;S.total+=p.price;const l1=townLv();if(l1>l0)modal(`🏘️ ${TOWN[l1][1]}`,`<div class="scene">${townSVG().svg}</div><p class="story">${['','工寮旁邊多了幾間房子，有人開始在這裡開早餐店。','路燈亮了，街上開始有車。大家說這裡越來越像個樣子。','遠遠就看得到這裡的天際線。地圖上，這個地名的字變大了。','高架捷運從你蓋的大樓旁邊經過。你記得這裡以前是一片空地。','這座城市的每個街區，都有你公司的名字刻在竣工碑上。'][l1]}</p><p class="sub">你完工的工程讓這個地方從「${TOWN[l0][1]}」長成了「${TOWN[l1][1]}」。</p>`)}if(LANDMARK.includes(p.ty)&&p.price>=5e8)S.lmQ=Math.max(S.lmQ||0,q);if(LANDMARK.includes(p.ty)&&p.price>=5e8&&!S.lmOk){S.lmOk=true;log(`指標工程「${p.name}」完工！`)}
   const up=gainXp(q>=85?2:1)?'<p class="pos">累積了經驗，獲得 1 點專長點數（到「公司」分頁分配）。</p>':'';
   S.comp=(S.comp||[]).filter(c=>S.t-c.t<1800);S.comp.push({t:S.t,price:p.price,q,late,pub:p.own==='pub'});
-  S.hist.unshift({n:p.name,price:p.price,profit,q});if(S.hist.length>20)S.hist.length=20;
+  fxParty(false);S.hist.unshift({n:p.name,price:p.price,profit,q});if(S.hist.length>20)S.hist.length=20;
   const wi={id:p.id,name:p.name,price:p.price,q,until:S.t+(p.own==='pub'?180:120),sub:p.own==='sub',own:p.own,hit:false};
   if(p.tk){S.tkDone=(S.tkDone||0)+1;relAdd(TKP[p.tk][0],q>=80?6:-4)}
   if(p.own==='pub'){S.pubDone=(S.pubDone||0)+1;const gb=Math.round(p.price*.03);
@@ -1220,7 +1244,7 @@ const SCENE={
  t3:['🏬 自己的辦公大樓','乙等綜合營造業。你站在新辦公大樓門口，想起第一件漏水修繕案，只賺了幾萬塊。',3],
  t4:['🌆 集團總部','甲等綜合營造業。總部大樓的頂樓插上了公司的旗子，從這裡看得到你蓋過的路、學校和住宅。',4],
  done6:['🏘️ 你蓋的小鎮','完成了第六個工程。走在路上，你開始認得出哪些是自己做的：那段人行道、那排公寓外牆。',null]};
-function sceneModal(id){const [t,x,tier]=SCENE[id];if(id==='staff1')S.kunElder=1;modal(t,`<div class="scene">${tier!=null?hqSVG(tier,true):`<svg viewBox="0 0 360 230" class="sceneart">${townSVG().svg.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`}</div><p class="story">${x}</p>${say('kun',kunCheer())}<p class="sub">成就 ${(S.ach||[]).length} / ${ACH.length}</p>`)}
+function sceneModal(id){fxParty(true);const [t,x,tier]=SCENE[id];if(id==='staff1')S.kunElder=1;modal(t,`<div class="scene">${tier!=null?hqSVG(tier,true):`<svg viewBox="0 0 360 230" class="sceneart">${townSVG().svg.replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`}</div><p class="story">${x}</p>${say('kun',kunCheer())}<p class="sub">成就 ${(S.ach||[]).length} / ${ACH.length}</p>`)}
 function checkAch(){if(!S||S.phase!=='play')return;if(!S.ach){S.ach=ACH.filter(x=>{try{return x[3]()}catch(e){return false}}).map(x=>x[0]);return}for(const [id,ic,n,f] of ACH){if(S.ach.includes(id))continue;let ok=false;try{ok=f()}catch(e){}if(ok){S.ach.push(id);if(SCENE[id])sceneModal(id);else modal(`${ic} 達成：${n}`,`${say('kun',kunCheer())}<p class="sub">成就 ${S.ach.length} / ${ACH.length}，到「公司」分頁看全部。</p>`);log(`達成成就：${n}`)}}}
 function nextAch(){S.ach=S.ach||[];return ACH.find(a=>!S.ach.includes(a[0]))}
 function vEnds(){const e=M.ends||[];return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🎬 結局收集</h2><span class="sub">${e.length} / ${ENDS.length}</span></div><div class="gl">${ENDS.map(x=>`<span class="${e.includes(x)?'pos':''}">${e.includes(x)?'✅ '+x:'⬜ ？？？'}</span>`).join('')}</div><span class="sub">每一段人生走到終章，會依你的經營方式得到一種結局。${e.length?'你已經解鎖新出身，開新人生時可以選。':'看過任何一個結局，就能解鎖兩個新出身。'}</span>${S.ended?btn('toEnd','回到結局畫面（可以交棒退休）',{o:1}):''}</div>`}
@@ -1335,13 +1359,13 @@ function vStaff(){
   ${S.bossSafe?'':btn('bossSafe','老闆去上丙種職安業務主管訓練（2 點）<small>學費 1 萬。營造業必備；工人未滿 30 人時老闆可以自己兼。</small>',{o:1,dis:S.ap<2||S.cash<10000})}
   ${st.length?`<b>員工 ${st.length} 人</b>　<span class="sub">待命 ${st.filter(f=>where(f)==='待命'&&!f.tr).length} 人・每月薪資合計 ${W(st.reduce((a,f)=>a+salary(f),0))}。點名字看進修與調動。</span><div class="plist">${st.slice().sort((a,b)=>Object.keys(ROLE).indexOf(a.k)-Object.keys(ROLE).indexOf(b.k)).map(f=>{const op=stOpen===f.id,wh=where(f);return `<button class="prow${op?' on':''}" data-a="stOpen" data-x="${f.id}"><span class="pn"><b>${esc(f.nm||ROLE[f.k].n)}</b>　${ROLE[f.k].n}${f.cert?'（品管證）':''}</span><span class="pw${wh==='待命'&&!f.tr?' idle':''}">${f.tr?`受訓中，剩 ${Math.max(0,Math.ceil(f.tr.end-S.t))} 天`:wh}</span><span class="pm">${EXP[f.e||0][0]}・${yrs(f).toFixed(1)} 年・${W(salary(f))}</span></button>${op?`<div class="pdet">${f.tr?`<span class="sub">正在上「${COURSE[f.tr.k].n}」，受訓期間照常上班。</span>`:Object.keys(COURSE).filter(k=>COURSE[k].from.includes(f.k)&&t>=1&&!(k==='qc'&&f.cert)).map(k=>{const c=COURSE[k],ok=canCourse(f,k);return btn('course',`${c.n}<small>${c.d}。學費 ${W(c.fee)}、${c.ap} 點${c.yrs?`；需年資 ${c.yrs} 年（目前 ${yrs(f).toFixed(1)} 年）`:''}</small>`,{arg:f.id+','+k,o:1,dis:!ok||S.ap<c.ap||S.cash<c.fee})}).join('')}${btn('fireS','解聘',{arg:f.id,o:1})}</div>`:''}`}).join('')}</div>`:''}
   <span class="sub">聘人（最多 ${cap} 人，目前 ${st.length} 人）。月薪依資歷不同，每滿一年調薪 3%；年資越深效果越好。</span>
-  <div class="stack">${Object.entries(ROLE).filter(([k,r])=>r.tier<=t).map(([k,r])=>S.hireK===k?`<div class="memo"><b>${r.n}</b>：${r.d}<div class="stack">${EXP.map(([n,y],i)=>btn('hireS',`${n}（約 ${y} 年經驗）<small>月薪 ${W(r.sal[i])}</small>`,{arg:k+','+i,o:1,dis:st.length>=cap})).join('')}${btn('hireK','先不聘',{arg:'',o:1})}</div></div>`:btn('hireK',`聘${r.n}<small>${r.d}</small>`,{arg:k,o:1,dis:st.length>=cap})).join('')}</div></div>`;
+  <div class="stack">${Object.entries(ROLE).filter(([k,r])=>r.tier<=t).map(([k,r])=>S.hireK===k?`<div class="memo"><b>${r.n}</b>：${r.d}<div class="stack">${EXP.map(([n,y],i)=>btn('hireS',`${n}（約 ${y} 年經驗）<small>月薪 ${W(r.sal[i])}</small>`,{arg:k+','+i,o:1,dis:st.length>=cap})).join('')}${btn('hireK','先不聘',{arg:'',o:1})}</div></div>`:'').join('')}<div class="seg wrap">${S.hireK?'':Object.entries(ROLE).filter(([k,r])=>r.tier<=t).map(([k,r])=>btn('hireK',`＋ ${r.n}`,{arg:k,o:1,dis:st.length>=cap})).join('')}</div></div></div>`;
 }
 const STG=['評估','承攬','發包','施工','驗收','保固'];
 const stage=i=>`<div class="stg">${STG.map((n,k)=>`<span class="${k<i?'d':k===i?'c':''}">${n}</span>`).join('')}</div>`;
 function vMarket(){
   const full=S.jobs.length>=S.crews;
-  return `${eraChip()}<div class="card"><h2>接案</h2><span class="sub">名單 <span data-live="mkt"></span> 天後更新。${(S.tier||0)>=1?`單案上限 ${W(jobLimit())}；承攬總額還可以再接 ${W(Math.max(0,capLimit()-yearUsed()))}。`:''}${full?'工班都在忙，完工後才能再接案。':''}</span>${has('scout')&&(S.tier||0)>=1?`<div class="kv"><span>承攬總額（未完工、未估驗）</span><span class="${yearUsed()>capLimit()*.8?'neg':''}">${W(yearUsed())} / ${W(capLimit())}</span></div><span class="sub">承攬總額＝已簽約未完工工程的金額，扣掉已估驗計價的部分，不得超過申報淨值 20 倍。申報淨值 ${W(declNet())}，每年 7 月以當時帳上淨值重新申報（目前帳上約 ${W(netWorth())}）。</span>`:''}${has('scout')&&S.mkt.some(j=>TYPES[j.ty].own==='sub')?`<span class="sub"><b>上包交情（只影響分包案）</b></span><div class="kv">${UPPER.map(n=>`<span>${n}</span><span>${relName(rel(n))}（${Math.round(rel(n))}）　${TERM[n]?TERM[n]+' 天票':'付現'}</span>`).join('')}</div><span class="sub">跟上包的交情只影響分包案：案子做得好會變熟，分包比較容易得標；到老交情，請款審核也比較快。民間案和公共工程不看交情。</span>`:''}</div>`+
+  return `${eraChip()}<div class="card"><h2>接案</h2><span class="sub">名單 <span data-live="mkt"></span> 天後更新。${(S.tier||0)>=1?`單案上限 ${W(jobLimit())}；承攬總額還可以再接 ${W(Math.max(0,capLimit()-yearUsed()))}。`:''}${full?'工班都在忙，完工後才能再接案。':''}</span>${has('scout')&&(S.tier||0)>=1?`<div class="kv"><span>承攬總額（未完工、未估驗）</span><span class="${yearUsed()>capLimit()*.8?'neg':''}">${W(yearUsed())} / ${W(capLimit())}</span></div>${tip('cap','承攬總額怎麼算',`承攬總額＝已簽約未完工工程的金額，扣掉已估驗計價的部分，不得超過申報淨值 20 倍。申報淨值 ${W(declNet())}，每年 7 月以當時帳上淨值重新申報（目前帳上約 ${W(netWorth())}）。`)}`:''}${has('scout')&&S.mkt.some(j=>TYPES[j.ty].own==='sub')?`<span class="sub"><b>上包交情（只影響分包案）</b></span><div class="kv">${UPPER.map(n=>`<span>${n}</span><span>${relName(rel(n))}（${Math.round(rel(n))}）　${TERM[n]?TERM[n]+' 天票':'付現'}</span>`).join('')}</div>${tip('rel','交情有什麼用','跟上包的交情只影響分包案：案子做得好會變熟，分包比較容易得標；到老交情，請款審核也比較快。民間案和公共工程不看交情。')}`:''}</div>`+
   (S.mkt.map(j=>{if(S.mopen!==j.id&&!(S.sel&&S.sel.id===j.id))return mktRow(j);if(TYPES[j.ty].own==='pub')return vPub(j,full);const T=TYPES[j.ty],sub=T.own==='sub',est=j.price*(1-j.m/100),sel=S.sel&&S.sel.id===j.id?S.sel:null,seen=j.seen||{},tr=j.tr||[];
    const e=estErr()*(seen.site?.5:has('scout')?1.4:1),pay0=payOf(j),pay=sel?applyClause(pay0,sel.cl,sel.mode):pay0,adv=pay.k==='sub'?pay.a:pay.k==='3331'?.3:pay.d;
    const known=tr.filter(t=>seen[TRAITS[t][0]]);
@@ -1350,7 +1374,7 @@ function vMarket(){
    ${has('scout')&&!sel?`<div class="row">${btn('scout',seen.site?'已勘查現場':'現場勘查（1 點）',{arg:j.id+',site',o:1,dis:seen.site||S.ap<1})}${btn('scout',seen.client?'已打聽對方':'打聽對方（1 點）',{arg:j.id+',client',o:1,dis:seen.client||S.ap<1})}</div>`:''}
    ${sel?`<span class="sub">報價方式</span><div class="stack">${Object.entries(BID).map(([k,b])=>btn('setMode',`${b.n}　${W(j.price*(1+b.dp))}<small>預估毛利 ${(()=>{const pm=j.price*(1+b.dp),lo=Math.round((pm-est*(1+e+.03))/pm*100),hi=Math.round((pm-est*(1-e+.03))/pm*100);return lo+'～'+hi+'%'})()}${pol().minM&&Math.round((j.price*(1+b.dp)-est*1.03)/(j.price*(1+b.dp))*100)<pol().minM?'，低於公司目標':''}</small>${k==='low'&&pay0.k==='sub'&&pay0.a?'<small>低價搶標，對方不給原本的預付款</small>':''}`,{arg:k,o:sel.mode!==k})).join('')}</div>
      ${has('nego')?`<span class="sub">議約：多爭取一項條件（得標機會會低一點）</span><div class="stack">${Object.entries(CLAUSE).filter(([k])=>clauseOk(j,k,sel.mode)).map(([k,n])=>btn('setCl',n,{arg:k,o:sel.cl!==k})).join('')}</div>`:''}
-     <div class="row">${btn('send',`送出報價<small>得標機會約 ${winProb(j,sel.mode,sel.cl)}%</small>`,{dis:full})}${btn('unsel','先不報',{o:1})}</div>`
+     <div class="row sticky">${btn('send',`送出報價<small>得標機會約 ${winProb(j,sel.mode,sel.cl)}%</small>`,{dis:full})}${btn('unsel','先不報',{o:1})}</div>`
     :`<div class="row">${btn('sel','準備報價',{arg:j.id,dis:full})}${btn('pass','不投這個案子',{arg:j.id,o:1})}</div>`}</div>`}).join('')||'<div class="card"><p class="sub">目前沒有案子，等名單更新，或到「小鎮」跑業務。</p></div>');
 }
 function mktRow(j){const T=TYPES[j.ty],pay=payOf(j),adv=pay.k==='sub'?pay.a:pay.k==='3331'?.3:pay.k==='pub'?pay.a:pay.d,known=(j.tr||[]).filter(t=>(j.seen||{})[TRAITS[t][0]]);
@@ -1464,7 +1488,7 @@ function jobCard(p){{const card=p.wait&&CARDS.find(c=>c.id===p.wait),T=TYPES[p.t
    ${card?'':`<div class="row">${btn('patrol',p.guard&&Math.floor(p.guard)===Math.floor(S.t)?'今天巡過了':'巡工地（1 點）',{arg:p.id,o:1,dis:S.ap<1||(p.guard&&Math.floor(p.guard)===Math.floor(S.t))})}${btn('haggle',p.barg?'已議過價':'跟材料行議價（1 點）',{arg:p.id,o:1,dis:S.ap<1||!!p.barg})}${has('prep')?btn('diary','補寫施工日誌（1 點）',{arg:p.id,o:1,dis:S.ap<1||(p.rec??30)>=100}):''}${has('prep')&&p.ext>0?btn('extend',`申請展延 ${p.ext} 天<small>成功機會約 ${Math.round(extChance(p)*100)}%</small>`,{arg:p.id}):''}</div>`}
    ${card?`${say(/付款|請款|會計|撥款|票/.test(card.x)?'mei':'kun',card.x)}<div class="stack">${card.ch.map((c,i)=>btn('choose',`${'一二三四'[i]}、${c.l}<small>${chCostTag(p,card,c)}${c.sk?`（${SK[c.sk][0]}專長有幫助）`:''}</small>`,{arg:p.id+','+i,o:1})).join('')}</div>`:''}</div>`}}
 function ffBar(){return `<div class="row">${btn('ff','到下一件事',{arg:30})}${btn('ff','+1 天',{arg:1,o:1})}${btn('ff','+3 天',{arg:3,o:1})}${btn('ff','+7 天',{arg:7,o:1})}</div><span class="sub">天數是遊戲裡的天數。遇到事件卡、完工或現金不足會自動停下來。</span>`}
-function vHist(){return S.hist.length?`<div class="card"><h2>完工紀錄</h2><div class="kv">${S.hist.slice(0,8).map(h=>`<span>${esc(h.n)}</span><span class="${h.profit>=0?'pos':'neg'}">${W(h.profit)}（${(h.profit/h.price*100).toFixed(0)}%）</span>`).join('')}</div></div>`:''}
+function vHist(){return S.hist.length?`<div class="card"><h2>完工紀錄</h2><div class="kv">${S.hist.slice(0,tipOpen==='hist'?20:3).map(h=>`<span>${esc(h.n)}</span><span class="${h.profit>=0?'pos':'neg'}">${W(h.profit)}（${(h.profit/h.price*100).toFixed(0)}%）</span>`).join('')}</div>${S.hist.length>3?`<button class="q" data-a="tip" data-x="hist">${tipOpen==='hist'?'▾ 只看最近 3 件':`？ 看全部 ${S.hist.length} 件`}</button>`:''}</div>`:''}
 function vFin(){
   const bl=bankLimit(),bu=bankUsed(),pu=privUsed(),br=bankRate();
   const opt=(kind,room)=>[100000,300000].map(a=>btn('borrow',`借 ${W(a)}`,{arg:kind+','+a,o:1,dis:a>room})).join('');
@@ -1509,6 +1533,7 @@ function vLife(){
   <span class="sub">也可以用文字存檔碼：</span>
   <div class="row">${btn('export','產生存檔碼',{o:1})}${btn('import','讀取下方存檔碼',{o:1})}</div><textarea id="io" aria-label="存檔碼" placeholder="存檔碼會出現在這裡；要讀取時把存檔碼貼在這裡"></textarea>${ioMsg?`<div class="alert">${ioMsg}</div>`:''}</div>
   ${vFeedback()}
+  <div class="card"><h2>音效與震動</h2><div class="seg">${btn('sfxT',sfxOn()?'🔊 音效：開':'🔇 音效：關',{o:!sfxOn()})}${btn('vibT',vibOn()?'📳 震動：開':'震動：關',{o:!vibOn()})}</div><span class="sub">收款、完工、升級時會有音效。震動只有部分 Android 手機支援，iPhone 的瀏覽器不支援。</span></div>
   <div class="card"><h2>遊戲模式</h2><div class="row" style="justify-content:space-between"><b>${easy()?'🌤️ 輕鬆模式':'🏗️ 寫實模式'}</b>${btn('modeAsk','切換',{o:1})}</div><span class="sub">${easy()?'後期風險較低，跳票時有金主紓困。':'照營造業的實際風險，周轉不過來會破產。'}${S.rescues?`　這一輪已紓困 ${S.rescues} 次。`:''}</span></div>${PAY.on?`<div class="card"><h2>完整版</h2><span class="sub">${M.full?'已解鎖完整版，謝謝你的支持。':`目前是試玩版，可以玩到${TIERN[PAY.freeTier]}。`}</span>${M.full?'':btn('unlockAsk','了解完整版',{o:1})}</div>`:''}
   ${vAbout()}${DEV?`<div class="card"><h2>開發測試用</h2><span class="sub">網址加上 ?dev=1 才會出現。直接跳過時間，用來快速看後面的內容。</span>${ffBar()}${(S.tier||0)<4?btn('cheatTier',`直接升到${TIERN[(S.tier||0)+1]}<small>測試用：補足資金、信譽和證照，馬上看下一階段的內容</small>`,{o:1}):''}</div>`:''}<div class="card"><h2>重新開始</h2><div class="row">${btn('reset',resetArm?'再按一次確認清除':'清除全部進度重來',{o:1})}</div></div>`}`;
 }
@@ -1618,7 +1643,7 @@ const ACT={
  extend:x=>extend(+x),
  choose:x=>{const[a,b]=x.split(',');choose(+a,+b)},
  hireK:k=>{S.hireK=k||null},
- hireS:x=>{const[k,e]=x.split(',');const r=ROLE[k];if(!r||r.tier>(S.tier||0)||(S.staff||[]).length>=S.crews*3)return;S.staff=S.staff||[];S.staff.push({id:S.nid++,k,e:+e,y:EXP[+e][1],t0:S.t,cert:k==='qc',nm:pick(['阿凱','小陳','阿明','小林','阿芳','小黃','阿偉','佩珊','志成','雅婷','俊宏','怡君','建志','淑芬','家豪','美玲'])});S.hireK=null;log(`聘請一位${EXP[+e][0]}${r.n}，月薪 ${W(r.sal[+e])}。`)},
+ hireS:x=>{const[k,e]=x.split(',');const r=ROLE[k];if(!r||r.tier>(S.tier||0)||(S.staff||[]).length>=S.crews*3)return;S.staff=S.staff||[];S.staff.push({id:S.nid++,k,e:+e,y:EXP[+e][1],t0:S.t,cert:k==='qc',nm:(()=>{const all=['阿凱','小陳','阿明','小林','阿芳','小黃','阿偉','佩珊','志成','雅婷','俊宏','怡君','建志','淑芬','家豪','美玲','阿國','小芸','柏翰','宜蓁','冠宇','詩涵','阿德','小慧','承恩','品妤','阿龍','欣怡','宗翰','雅雯'],used=new Set(S.staff.map(f=>f.nm)),free=all.filter(n=>!used.has(n));return free.length?pick(free):pick(all)+(S.staff.length+1)})()});S.hireK=null;log(`聘請一位${EXP[+e][0]}${r.n}，月薪 ${W(r.sal[+e])}。`)},
  fireS:x=>{S.staff=(S.staff||[]).filter(f=>f.id!==+x);S.jobs.forEach(p=>{p.st=(p.st||[]).filter(i=>i!==+x);if(p.qcBy===+x)p.qcBy=null});log('解聘一位人員。')},
  assign:x=>{const[a,b]=x.split(',').map(Number);const p=S.jobs.find(j=>j.id===a);if(!p)return;p.st=p.st||[];if(b<0){p.st=p.st.filter(i=>i!==-b);if(p.qcBy===-b&&sById(-b).k!=='qc')p.qcBy=null;return}if(freeStaff().some(f=>f.id===b))p.st.push(b)},
  setQC:x=>{const[a,b]=x.split(',').map(Number);const p=S.jobs.find(j=>j.id===a);if(!p)return;if(b===-1){if(S.bossQC&&bossQcLoad()<2)p.qcBy=-1;return}if(qcCands(p).some(f=>f.id===b))p.qcBy=b},
@@ -1676,13 +1701,16 @@ const ACT={
  loadFile:()=>{if(!pendLoad)return;applySave(pendLoad.d);pendLoad=null;ioMsg='讀取成功。'},
  loadCancel:()=>{pendLoad=null;ioMsg=''},
  stOpen:x=>{stOpen=stOpen===+x?null:+x},
+ tip:x=>{tipOpen=tipOpen===x?null:x},
+ sfxT:()=>{M.sfx=sfxOn()?0:1;if(M.sfx)sfx('coin')},
+ vibT:()=>{M.vib=vibOn()?0:1;buzz(30)},
 };
 (()=>{const i=document.createElement('input');i.type='file';i.id='lf';i.accept='.json,application/json,text/plain';i.style.display='none';document.body.appendChild(i)})();
 document.addEventListener('change',e=>{if(!e.target||e.target.id!=='lf'||!e.target.files||!e.target.files[0])return;const file=e.target.files[0];e.target.value='';
   if(file.size>5e6){ioMsg='這個檔案太大，不像是築夢人生的存檔。';dirty=true;render();return}
   const fr=new FileReader();fr.onload=()=>{const t=fr.result;try{const d=parseSave(t);pendLoad={d,info:saveInfo(d)};ioMsg=''}catch(err){pendLoad=null;ioMsg='這個檔案讀不出來，請確認是從「下載存檔」得到的檔案。'}dirty=true;render()};fr.readAsText(file)});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('for')==='lf'){e.preventDefault();document.getElementById('lf').click()}});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(!f)return;if(b.dataset.a!=='reset')resetArm=false;f(b.dataset.x);dirty=true;save();render()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(!f)return;sfx('tap');buzz(8);if(b.dataset.a!=='reset')resetArm=false;f(b.dataset.x);dirty=true;save();render()});
 function save(){try{checkAch();if(!M.start)M.start=Date.now();M.maxTier=Math.max(M.maxTier||0,S.tier||0);localStorage.setItem(KEY,JSON.stringify({M,S}))}catch(e){}}
 function tick(){
   const now=Date.now();
