@@ -170,6 +170,8 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 .lots button{min-height:44px;padding:6px 8px;font-size:12px}.lots b{font-size:13px}
 .q{font:inherit;font-size:14px;color:#1f7a6f;background:none;border:0;padding:10px 4px;min-height:44px;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .sticky{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--card,#fff);padding:8px 0 4px;z-index:5;box-shadow:0 -8px 8px -8px rgba(0,0,0,.12)}
+.lv{font-style:normal}.kv span:nth-child(even){display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips button.btn{padding:6px 10px;min-height:44px;font-size:14px;text-align:center}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button.btn{flex:1 1 45%}
 .fxf{position:fixed;z-index:60;font-weight:800;font-size:16px;pointer-events:none;animation:fxf 1.4s ease-out forwards;text-shadow:0 1px 0 #fff}.fxf.pos{color:#1f8f7a}.fxf.neg{color:#c0392b}
 @keyframes fxf{0%{opacity:0;transform:translateY(4px)}15%{opacity:1}100%{opacity:0;transform:translateY(34px)}}
@@ -188,7 +190,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.1';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.2';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1414,7 +1416,7 @@ function etaDays(p){const os=onSite(p);let spd=1;for(const f of os){const T=ROLE
 const behind=p=>(p.phase||'work')==='work'&&!p.wait&&p.prog<100&&etaDays(p)>p.deadline-S.t+.5;
 function vRush(p){
   const cur=p.rush?RUSH[p.rush]:null;
-  return `<div class="sec"><b>趕工</b><div class="seg">${btn('rush','正常',{arg:p.id+',',o:!!p.rush})}${Object.entries(RUSH).map(([k,r])=>btn('rush',`${r.n}${r.ap?`（${r.ap} 點）`:''}`,{arg:p.id+','+k,o:p.rush!==k,dis:p.rush!==k&&r.ap&&S.ap<r.ap})).join('')}</div>
+  return `<div class="sec"><b>趕工</b><div class="seg">${btn('rush','正常',{arg:p.id+',',o:!!p.rush})}${Object.entries(RUSH).map(([k,r])=>btn('rush',`${r.n.replace('加派','')}${r.ap?` ⚡${r.ap}`:''}`,{arg:p.id+','+k,o:p.rush!==k,dis:p.rush!==k&&r.ap&&S.ap<r.ap})).join('')}</div>
   <span class="sub">${cur?cur.d:'加班：進度快 25%、花費多一成；點工：快 40%、花費多 7%。兩者品質會降、工安事件變多。'}${p.otD>15?' <b class="neg">本案加班時數已偏高。</b>':''}</span></div>`}
 function estPL(p){
   const ph=p.phase||'work',os=onSite(p);let w=0;for(const f of os)w+=ROLE[f.k].w*staffEff(f);w=Math.min(.08,w);
@@ -1424,11 +1426,11 @@ function estPL(p){
 }
 function vJobStaff(p){
   const os=onSite(p),need=recStaff(p),fr=freeStaff(),qc=sById(p.qcBy),have=os.length+(S.bossAt===p.id?1:0),open=S.pick===p.id;
-  const who=f=>`${f.nm?f.nm+'・':''}${ROLE[f.k].n}（${EXP[f.e||0][0]}）`;
+  const who=f=>`${f.nm?f.nm+'・':''}${ROLE[f.k].n}（${EXP[f.e||0][0]}）`,sw=f=>`${f.nm||''}・${ROLE[f.k].n.replace('現場工程師','工程師').replace('職安管理員','職安').replace('品管人員','品管').replace('工地主任','主任')}`;
   return `<div class="sec"><div class="row"><b>派駐人力</b><span class="sub">建議 ${need} 人，目前 ${have} 人${shortOf(p)?`，<b class="neg">不足 ${shortOf(p)} 人</b>`:''}</span></div>
-  <div class="row">${os.map(f=>btn('assign',`${who(f)} ✕`,{arg:p.id+',-'+f.id,o:1})).join('')}${S.bossAt===p.id?btn('bossAt','老闆坐鎮 ✕',{arg:0,o:1}):''}
-  ${fr.length||S.bossAt!==p.id?btn('pick',open?'收起':'＋ 派人',{arg:p.id,o:1}):''}</div>
-  ${open?`<div class="pick">${fr.map(f=>btn('assign',who(f),{arg:p.id+','+f.id,o:1})).join('')}${S.bossAt!==p.id?btn('bossAt','老闆親自坐鎮（同時只能顧一個工地）',{arg:p.id,o:1}):''}${fr.length?'':'<span class="sub">沒有待命的人員，可到「公司」分頁聘人。</span>'}</div>`:''}
+  <div class="chips">${os.map(f=>btn('assign',`${sw(f)} ✕`,{arg:p.id+',-'+f.id,o:1})).join('')}${S.bossAt===p.id?btn('bossAt','老闆坐鎮 ✕',{arg:0,o:1}):''}
+  ${shortOf(p)&&fr.length?btn('autoSt','⚡ 自動補滿',{arg:p.id}):''}${fr.length||S.bossAt!==p.id?btn('pick',open?'收起':'＋ 派人',{arg:p.id,o:1}):''}</div>
+  ${open?`<div class="pick chips">${fr.map(f=>btn('assign',sw(f),{arg:p.id+','+f.id,o:1})).join('')}${S.bossAt!==p.id?btn('bossAt','老闆坐鎮',{arg:p.id,o:1}):''}${fr.length?'':'<span class="sub">沒有待命的人員，可到「公司 → 人員」聘人。</span>'}</div>`:''}
   ${shortOf(p)?'<span class="sub">人不夠：進度變慢、工安事故損失變大。</span>':''}
   ${needQC(p)?`<div class="row"><b>品管（法定${qcFull(p)?'，專職':''}）</b><span class="sub">${p.qcBy===-1?'老闆自己兼':qc?who(qc)+(qcOk(p)?'':' <b class="neg">不符資格</b>'):'<b class="neg">還沒指定</b>'}</span>${btn('qcPick',S.qcPick===p.id?'收起':(qc||p.qcBy===-1?'更換':'指定'),{arg:p.id,o:1})}</div>
   ${S.qcPick===p.id?`<div class="pick">${!qcFull(p)&&S.bossQC&&p.qcBy!==-1&&bossQcLoad()<2?btn('setQC',`老闆自己兼（目前兼 ${bossQcLoad()} 個）`,{arg:p.id+',-1',o:1}):''}${qcCands(p).filter(f=>f.id!==p.qcBy).map(f=>btn('setQC',`${who(f)}${f.k==='qc'?`（兼 ${qcLoad(f)} 個）`:''}`,{arg:p.id+','+f.id,o:1})).join('')}<span class="sub">${qcFull(p)?'2,000 萬以上：只能由沒有兼其他工程的品管人員專職擔任。':'可擔任：品管人員（最多兼 3 個）、受過品管訓練並派駐本工地的人、受過訓的老闆（最多 2 個）。'}</span></div>`:''}`:''}</div>
@@ -1480,12 +1482,12 @@ function jobCard(p){{const card=p.wait&&CARDS.find(c=>c.id===p.wait),T=TYPES[p.t
     ${btn('accept',`只改重點<small>花 ${W(k.cost)}、${k.days} 天</small>`,{arg:p.id+',key',o:1})}
     ${btn('accept',`協商減價收受<small>今天結案，少收 ${W(a.cut)}，信譽 −1</small>`,{arg:p.id+',cut',o:1})}</div></div>`}
    if(ph==='fix')return `<div class="card">${stage(4)}${head}<p class="sub">改善缺失中，${Math.max(0,p.until-S.t).toFixed(1)} 天後複驗。</p></div>`;
-   return `<div class="card">${stage(3)}${head}${art(T.art,p.prog)}
+   return `<div class="card">${stage(3)}${head}
    <div class="bar"><i data-bar="${p.id}" style="width:${p.prog}%"></i></div>
-   <div class="kv"><span>進度</span><span data-live="prog${p.id}"></span><span>期限</span><span data-live="dl${p.id}"></span><span>合約金額</span><span>${W(p.price)}</span><span>已支出</span><span data-live="sp${p.id}"></span><span>預估</span><span>${plLine(p)}</span><span>品質</span><span>${Math.round(p.q)} 分</span>${has('prep')?`<span>紀錄</span><span>${Math.round(p.rec??30)} / 100${p.ins?'　已投保':''}</span>`:''}</div>
+   <div class="kv"><span>進度</span><span><i class="lv" data-live="prog${p.id}"></i>・<i class="lv" data-live="dl${p.id}"></i></span><span>金額</span><span>合約 ${W(p.price)}・已支出 <i class="lv" data-live="sp${p.id}"></i></span><span>預估</span><span>${plLine(p)}</span><span>品質</span><span>${Math.round(p.q)} 分${has('prep')?`・紀錄 ${Math.round(p.rec??30)}／100${p.ins?'・已投保':''}`:''}</span></div>
    ${vJobStaff(p)}
    ${!card&&canExt(p)?`<div class="alert"><b>可以申請展延 ${p.ext} 天</b><br><span class="sub">天候或業主造成的延誤。成功機會約 ${Math.round(extChance(p)*100)}%。</span>${btn('extend','送出展延申請',{arg:p.id})}</div>`:''}
-   ${card?'':`<div class="row">${btn('patrol',p.guard&&Math.floor(p.guard)===Math.floor(S.t)?'今天巡過了':'巡工地（1 點）',{arg:p.id,o:1,dis:S.ap<1||(p.guard&&Math.floor(p.guard)===Math.floor(S.t))})}${btn('haggle',p.barg?'已議過價':'跟材料行議價（1 點）',{arg:p.id,o:1,dis:S.ap<1||!!p.barg})}${has('prep')?btn('diary','補寫施工日誌（1 點）',{arg:p.id,o:1,dis:S.ap<1||(p.rec??30)>=100}):''}${has('prep')&&p.ext>0?btn('extend',`申請展延 ${p.ext} 天<small>成功機會約 ${Math.round(extChance(p)*100)}%</small>`,{arg:p.id}):''}</div>`}
+   ${card?'':`<div class="chips">${btn('patrol',p.guard&&Math.floor(p.guard)===Math.floor(S.t)?'今天巡過了':'巡工地 ⚡1',{arg:p.id,o:1,dis:S.ap<1||(p.guard&&Math.floor(p.guard)===Math.floor(S.t))})}${btn('haggle',p.barg?'已議過價':'議價 ⚡1',{arg:p.id,o:1,dis:S.ap<1||!!p.barg})}${has('prep')?btn('diary','寫日誌 ⚡1',{arg:p.id,o:1,dis:S.ap<1||(p.rec??30)>=100}):''}${has('prep')&&p.ext>0?btn('extend',`申請展延 ${p.ext} 天<small>成功機會約 ${Math.round(extChance(p)*100)}%</small>`,{arg:p.id}):''}</div>`}
    ${card?`${say(/付款|請款|會計|撥款|票/.test(card.x)?'mei':'kun',card.x)}<div class="stack">${card.ch.map((c,i)=>btn('choose',`${'一二三四'[i]}、${c.l}<small>${chCostTag(p,card,c)}${c.sk?`（${SK[c.sk][0]}專長有幫助）`:''}</small>`,{arg:p.id+','+i,o:1})).join('')}</div>`:''}</div>`}}
 function ffBar(){return `<div class="row">${btn('ff','到下一件事',{arg:30})}${btn('ff','+1 天',{arg:1,o:1})}${btn('ff','+3 天',{arg:3,o:1})}${btn('ff','+7 天',{arg:7,o:1})}</div><span class="sub">天數是遊戲裡的天數。遇到事件卡、完工或現金不足會自動停下來。</span>`}
 function vHist(){return S.hist.length?`<div class="card"><h2>完工紀錄</h2><div class="kv">${S.hist.slice(0,tipOpen==='hist'?20:3).map(h=>`<span>${esc(h.n)}</span><span class="${h.profit>=0?'pos':'neg'}">${W(h.profit)}（${(h.profit/h.price*100).toFixed(0)}%）</span>`).join('')}</div>${S.hist.length>3?`<button class="q" data-a="tip" data-x="hist">${tipOpen==='hist'?'▾ 只看最近 3 件':`？ 看全部 ${S.hist.length} 件`}</button>`:''}</div>`:''}
@@ -1703,6 +1705,7 @@ const ACT={
  loadCancel:()=>{pendLoad=null;ioMsg=''},
  stOpen:x=>{stOpen=stOpen===+x?null:+x},
  tip:x=>{tipOpen=tipOpen===x?null:x},
+ autoSt:x=>{const p=S.jobs.find(j=>j.id===+x);if(!p)return;const ord=['chief','field','qc','safe'];for(let n=0;n<12&&shortOf(p)>0;n++){const f=freeStaff().sort((a,b)=>ord.indexOf(a.k)-ord.indexOf(b.k)||(b.e||0)-(a.e||0))[0];if(!f)break;const k=(p.st||[]).length;ACT.assign(p.id+','+f.id);if((p.st||[]).length===k)break}},
  verCheck:()=>{ioMsg='檢查中…';verCheck(true)},
  sfxT:()=>{M.sfx=sfxOn()?0:1;if(M.sfx)sfx('coin')},
  vibT:()=>{M.vib=vibOn()?0:1;buzz(30)},
