@@ -17,4 +17,14 @@ chk(!q('onSite(p).some(isSafe)'),'那個工地也沒有職安派駐的減損效�
 A.setQC(p1.id+','+fd.id);chk(E(`safeN()`)===1,'改由工程師當品管後，恢復算職安');
 sf.cert=false;chk(E(`canCourse(S.staff.find(f=>f.id===${sf.id}),'qc')`),'職安管理員可以報名品管訓練');sf.cert=true;
 A.setQC(p1.id+','+sf.id);delete S.fixSafeQC2;p1.qcGrand=1;E('migrate()');chk(!p1.qcGrand&&S.modals.some(m=>/一個人一種職務/.test(m.title)),'讀檔時跳出規則說明');
+// 門檻：2,000～5,000 萬不跨案，5,000 萬以上專職
+ok();S.jobs=[];A.hireS('qc,1');ok();const qp=S.staff.find(f=>f.k==='qc');
+const m1=mk('proc');m1.price=3e7;m1.st=[fd.id];const m2=mk('proc');m2.price=3e6;m2.st=[];
+const Q=(id,x)=>E(`(p=>${x})(S.jobs.find(p=>p.id===${id}))`);
+A.setQC(m1.id+','+fd.id);chk(m1.qcBy===fd.id&&Q(m1.id,'qcOk(p)'),'3,000 萬：有品管證並派駐的工程師可以當品管');
+S.bossQC=true;A.setQC(m1.id+',-1');chk(m1.qcBy===fd.id,'3,000 萬：老闆不能兼');
+m1.qcBy=qp.id;m2.qcBy=qp.id;chk(!Q(m1.id,'qcOk(p)'),'3,000 萬：品管人員同時兼別的工程就不符合');m2.qcBy=null;chk(Q(m1.id,'qcOk(p)'),'3,000 萬：品管人員只做這一案就符合');
+m1.price=6e7;m1.qcBy=fd.id;chk(!Q(m1.id,'qcOk(p)'),'6,000 萬：工程師兼任不符合，要專職品管人員');m1.qcBy=qp.id;chk(Q(m1.id,'qcOk(p)'),'6,000 萬：專職品管人員符合');
+// 公共工程不能走一般報價（要繳履約保證金）
+{let j;for(let k=0;k<400;k++){j=E('genJob()');if(E(`TYPES['${j.ty}'].own`)==='pub')break}S.mkt.push(j);const n=S.jobs.length;A.bid(j.id+',mid,none');ok();chk(S.jobs.length===n,'公共工程不能用一般報價得標')}
 console.log('errs',errs.slice(0,3));if(!fail)console.log('通過 全部');process.exit(fail?1:0);

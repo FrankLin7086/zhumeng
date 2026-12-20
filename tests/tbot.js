@@ -67,7 +67,7 @@ function one(){
    if(!j)break;
    const n0=s.jobs.length;
    if(j.tk){if(TKD){if(TKD!=='c')while(s.ap>=2&&(j.prop||0)<2)A.tkProp(j.id);tkBid++;A.tkBid(j.id+','+TKD);ok();if(s.jobs.length>n0)tkWon++}if(s.mkt.includes(j))A.pass(j.id);continue}
-   if(j.floor)A.pbid(j.id+','+((STRAT==='agg'||NEW)?'p85':'p90'));else if(PRO){E(`scout(${j.id},'site')`);E(`scout(${j.id},'client')`);ok()}A.bid(j.id+','+(PRO?'high':NEW?['low','mid','high'][Math.floor(Math.random()*3)]:(STRAT==='agg'?'low':'mid'))+',none');ok();
+   if(j.floor)A.pbid(j.id+','+((STRAT==='agg'||NEW)?'p85':'p90'));else{if(PRO){E(`scout(${j.id},'site')`);E(`scout(${j.id},'client')`);ok()}A.bid(j.id+','+(PRO?'high':NEW?['low','mid','high'][Math.floor(Math.random()*3)]:(STRAT==='agg'?'low':'mid'))+',none')}ok();
    if(s.jobs.length===n0&&s.mkt.includes(j))A.pass&&A.pass(j.id);
   }
   // 增資（eq）：承攬額度用掉六成就接受
