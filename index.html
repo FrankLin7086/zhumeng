@@ -188,7 +188,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.1';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1530,6 +1530,7 @@ function vLife(){
 `:`  <div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置裡。要換裝置或備份，可以下載存檔檔案，用 LINE、Email 或雲端硬碟傳到另一台裝置再讀取。版本 ${VERSION}</span>
   <div class="row">${btn('saveFile','📤 下載存檔')}<label class="btn o" for="lf" role="button" tabindex="0">📥 讀取存檔檔案</label></div>
   ${pendLoad?`<div class="alert">要讀取這個存檔嗎？<br><b>${esc(pendLoad.info)}</b><br>目前這台裝置上的進度會被取代。<div class="row">${btn('loadFile','確認讀取')}${btn('loadCancel','取消',{o:1})}</div></div>`:''}
+  <div class="row">${btn('verCheck','🔄 檢查更新',{o:1})}</div>
   <span class="sub">也可以用文字存檔碼：</span>
   <div class="row">${btn('export','產生存檔碼',{o:1})}${btn('import','讀取下方存檔碼',{o:1})}</div><textarea id="io" aria-label="存檔碼" placeholder="存檔碼會出現在這裡；要讀取時把存檔碼貼在這裡"></textarea>${ioMsg?`<div class="alert">${ioMsg}</div>`:''}</div>
   ${vFeedback()}
@@ -1702,6 +1703,7 @@ const ACT={
  loadCancel:()=>{pendLoad=null;ioMsg=''},
  stOpen:x=>{stOpen=stOpen===+x?null:+x},
  tip:x=>{tipOpen=tipOpen===x?null:x},
+ verCheck:()=>{ioMsg='檢查中…';verCheck(true)},
  sfxT:()=>{M.sfx=sfxOn()?0:1;if(M.sfx)sfx('coin')},
  vibT:()=>{M.vib=vibOn()?0:1;buzz(30)},
 };
@@ -1744,6 +1746,13 @@ function start(hot){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else tick()});
 }
 window.__g={get S(){return S},get M(){return M},advance,ACT};
+// 版本檢查：主畫面捷徑常停在舊版，回到遊戲或每 10 分鐘比對一次線上版本
+let newVer=null,_verT=0;
+function verCheck(force){try{if(location.protocol!=='https:'||window.Capacitor||/Electron/i.test(navigator.userAgent))return Promise.resolve();if(!force&&Date.now()-_verT<6e5)return Promise.resolve();_verT=Date.now();
+  return fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/zhumeng-([0-9.]+)/.exec(t);if(m&&m[1]!==VERSION&&m[1]!==newVer){newVer=m[1];verBar()}else if(force&&m&&m[1]===VERSION){ioMsg='已經是最新版本 '+VERSION+'。';dirty=true;render()}}).catch(()=>{if(force){ioMsg='連不上網路，無法檢查。';dirty=true;render()}})}catch(e){return Promise.resolve()}}
+function verBar(){if(document.getElementById('verbar'))return;const d=document.createElement('button');d.id='verbar';d.textContent='🔄 有新版本 '+newVer+'，點這裡更新（進度會保留）';d.style.cssText='position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:80;font:inherit;font-weight:700;font-size:15px;min-height:48px;border:0;border-radius:14px;background:#d2512a;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer';d.onclick=verUpdate;document.body.appendChild(d)}
+function verUpdate(){try{save()}catch(e){}const go=()=>location.replace(location.pathname+'?v='+Date.now());try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.update().catch(()=>{})))):0,window.caches?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0]).then(go,go)}catch(e){go()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});setInterval(()=>verCheck(),6e5);setTimeout(()=>verCheck(),4000);
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude&&!/claude|localhost/.test(location.hostname))navigator.serviceWorker.register('sw.js')}catch(e){}
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 </script>
