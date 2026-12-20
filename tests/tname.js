@@ -19,4 +19,15 @@ Object.assign(S,{tier:3,rep:85,capital:9.2e7,cash:6.6e7,own:1,ap:5});S.decl={net
 const vc2=S.offers.find(o=>o.k==='vc');chk(vc2&&vc2.amt>=V*.15-1e5,`投資公司出資隨估值放大（估值 ${Math.round(V/1e4)} 萬，出資 ${Math.round(vc2.amt/1e4)} 萬）`);
 const own0=S.own,cap0=E('capitalNow()');A.privPl('0.2');ok();chk(E('capitalNow()')>cap0+V*.19&&S.own<own0&&S.own>.51,'私募 20%：資本額增加、持股下降');
 const cap1=E('capitalNow()');S.ap=5;A.privPl('0.1');ok();chk(E('capitalNow()')===cap1,'180 天內不能再辦私募');
+// 募資收緊
+Object.assign(S,{raiseT:undefined,raiseDue:null,raisePen:0,ap:5});S.plHist=[{t:0,pl:-1e6,cap:E('capitalNow()')}];
+chk(Math.abs(E('ppRate()')-.7)<1e-9,'去年虧損：私募七折');
+S.plHist=[{t:0,pl:E('capitalNow()')*.07,cap:E('capitalNow()')}];chk(Math.abs(E('ppRate()')-.9)<1e-9,'去年獲利達 6%：九折');
+E('genOffers()');const o1=S.offers[0],cap2=E('capitalNow()');A.offer(String(o1.id));ok();chk(E('capitalNow()')>cap2&&S.raiseDue,'接受投資人增資並記下獲利承諾');
+chk(S.offers.length===0,'增資後名單清空');E('S.offT=0;genOffers()');chk(S.offers.length===0,'一年內不會有投資人上門');
+const cap3=E('capitalNow()');S.ap=5;A.privPl('0.1');ok();chk(E('capitalNow()')===cap3,'一年內也不能私募');
+// 承諾沒做到
+const rr0=S.rep;S.raiseDue={y:Math.floor(S.t/360)-1,cap:1e8,amt:2e7};S.plHist.push({t:S.t,pl:1e6,cap:1e8});E('raiseReview()');
+chk(S.raisePen===1&&S.rep===rr0-3,'增資後獲利沒達 5%：信譽 −3、下次更貴');
+chk(Math.abs(E('ppRate()')-.7)<1e-9,'懲罰一次：去年有賺八折再少一折＝七折');
 console.log('errs',errs.slice(0,3));process.exit(fail?1:0);

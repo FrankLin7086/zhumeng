@@ -62,7 +62,7 @@ function one(){
    const needOf=j=>{const adv=j.pay&&(j.pay.a||j.pay.d)||0;return j.price*.55*(1-adv)+(j.bond||0)+(j.floor?j.price*.1:0)};
    const cands=s.mkt.filter(j=>(STRAT0!=='pri'||(!j.floor&&E(`TYPES['${j.ty}'].own`)==='pri'))&&E(`canTake(${j.price})`)&&j.price<=E('jobLimit()')).sort((a,b)=>b.price-a.price);
    let j=cands.find(j=>fc.min-needOf(j)>=buf);
-   if(!j&&STRAT==='eq'&&t>=1){E('if(!S.offers||S.t>=(S.offT||0))genOffers()');const o=(s.offers||[]).find(o=>(s.own??1)*(1-E('offerShare')(o))>=.55);if(o){A.offer(o.id);ok();continue}}
+   if(!j&&STRAT==='eq'&&t>=1){E('if(!S.offers||S.t>=(S.offT||0))genOffers()');const o=(s.offers||[]).find(o=>(s.own??1)*(1-E('offerShare')(o))>=.55);if(o){A.offer(o.id);ok();if(!(s.offers||[]).some(x=>x.id===o.id))continue;console.error('OFFERSTUCK',day,E('raiseCool()'),o.k,s.own);}}
    if(!j&&!s.jobs.length)j=cands[cands.length-1];
    if(!j)break;
    const n0=s.jobs.length;

@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.20.2';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.21.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -937,7 +937,7 @@ function monthClose(){
   S.loans.forEach(l=>{const i=Math.round(l.amt*l.rate);it+=i;S.cash-=i});
   log(`月結：管銷 ${W(oh)}${it?`，利息 ${W(it)}`:''}。現金 ${W(S.cash)}。`);
   S.yrPL=(S.yrPL||0)-oh-it;if(S.sal)S.purse=(S.purse||0)+S.sal;
-  if(mon()===1){(S.plHist=S.plHist||[]).push({t:S.t,pl:S.yrPL||0,cap:capitalNow()});bankReview();ipoYear();const pl=S.yrPL||0,own=S.own??1,r=S.divR??.5;if(pl>0&&r>0){const tot=Math.round(pl*r),mine=Math.round(tot*own),oth=tot-mine;S.cash-=tot;S.purse=(S.purse||0)+mine;S.divPaid=S.t;log(`發放股東分紅 ${W(tot)}（你分到 ${W(mine)}）。`);modal('年度股東分紅',`<p>去年公司獲利 ${W(pl)}，提撥 ${Math.round(r*100)}% 分紅，共 ${W(tot)}。</p><div class="kv"><span>你（${(own*100).toFixed(1)}%）</span><span>${W(mine)}，轉入個人帳戶</span>${oth?`<span>其他股東</span><span>${W(oth)}</span>`:''}</div><p class="sub">沒分掉的 ${W(pl-tot)} 留在公司，是保留盈餘，可以辦盈餘轉增資。</p>`)}S.yrPL=0}
+  if(mon()===1){(S.plHist=S.plHist||[]).push({t:S.t,pl:S.yrPL||0,cap:capitalNow()});bankReview();ipoYear();raiseReview();const pl=S.yrPL||0,own=S.own??1,r=S.divR??.5;if(pl>0&&r>0){const tot=Math.round(pl*r),mine=Math.round(tot*own),oth=tot-mine;S.cash-=tot;S.purse=(S.purse||0)+mine;S.divPaid=S.t;log(`發放股東分紅 ${W(tot)}（你分到 ${W(mine)}）。`);modal('年度股東分紅',`<p>去年公司獲利 ${W(pl)}，提撥 ${Math.round(r*100)}% 分紅，共 ${W(tot)}。</p><div class="kv"><span>你（${(own*100).toFixed(1)}%）</span><span>${W(mine)}，轉入個人帳戶</span>${oth?`<span>其他股東</span><span>${W(oth)}</span>`:''}</div><p class="sub">沒分掉的 ${W(pl-tot)} 留在公司，是保留盈餘，可以辦盈餘轉增資。</p>`)}S.yrPL=0}
 }
 function step(dt,offline){
   S.t+=dt;
@@ -999,17 +999,21 @@ const INV=[{k:'kin',n:'親友入股',who:['表哥','大學同學','岳父','老�
  {k:'biz',n:'合作夥伴入股',who:['建材行陳老闆','合作多年的水電行','穩穩來營造的林董'],amt:[300,700],pv:[.08,.18],tier:1,rep:55,d:'生意上的夥伴看好你的公司，想入股一起做。'},
  {k:'vc',n:'投資公司',who:['興業創投','宏遠建設','南山資本'],amt:[1000,2500],pv:[.15,.3],tier:2,rep:65,d:'投資公司評估過你的財報，願意大額投資，但要求的股權也多。'}];
 const valuation=()=>Math.round(Math.max(capitalNow(),netWorth())*(1+S.rep/100)*((S.ipo||0)>=2?1.3-Math.min(.3,.15*(S.ipoMiss||0)):1));
-function genOffers(){const V=valuation(),rd=x=>x>=1e7?Math.round(x/1e5)*1e5:Math.round(x/1e4)*1e4;S.offers=INV.filter(o=>(S.tier||0)>=o.tier&&repN()>=o.rep).map(o=>{const lo=Math.max(o.amt[0]*1e4,V*o.pv[0]),hi=Math.max(o.amt[1]*1e4,V*o.pv[1]),amt=rd(Math.max(o.amt[0]*1e4,Math.min(R(lo,hi),V*.8)));return {id:S.nid++,k:o.k,n:o.n,who:pick(o.who),amt,d:o.d}});S.offT=S.t+90}
+function genOffers(){const V=valuation(),rd=x=>x>=1e7?Math.round(x/1e5)*1e5:Math.round(x/1e4)*1e4,pf=1-.2*(S.raisePen||0);S.offT=S.t+90;if(raiseCool()>0){S.offers=[];return}S.offers=INV.filter(o=>(S.tier||0)>=o.tier&&repN()>=o.rep&&!(o.k==='vc'&&lastPLR()<0)).map(o=>{const lo=Math.max(o.amt[0]*1e4,V*o.pv[0]),hi=Math.max(o.amt[1]*1e4,V*o.pv[1]),amt=rd(Math.max(o.amt[0]*1e4,Math.min(R(lo,hi)*pf,V*.8)));return {id:S.nid++,k:o.k,n:o.n,who:pick(o.who),amt,d:o.d}});S.offT=S.t+90}
 const offerShare=o=>o.amt/(valuation()*(o.disc||1)+o.amt);
 // 私募（洽特定人增資）：丙等起，自己決定金額；價格為估值八五折，另付律師、會計師等費用 1%；股東會決議後 180 天內不能再辦
-const PP_RATE=.85,ppCool=()=>Math.max(0,Math.ceil((S.ppT??-1e9)+180-S.t));
-function privPlace(pct){if((S.tier||0)<2||ppCool()>0||!useAp(1))return;const V=valuation(),amt=Math.round(V*pct/1e5)*1e5;if(amt<1e6){S.ap++;return}
-  const o={id:S.nid++,k:'pp',n:'私募',who:pick(['策略投資人（建材集團）','私募基金','產業投資公司','壽險公司投資部']),amt,d:`估值 ${Math.round(PP_RATE*100)} 折`,disc:PP_RATE,fee:Math.round(amt*.01)};
+// 募資收緊（v1.21）：任何一種增資後 360 天內不能再募（緊急增資除外）；私募價格看去年獲利率；募資後隔年要交出獲利，沒做到下次更貴
+const RAISE_GAP=360,raiseCool=()=>Math.max(0,Math.ceil((S.raiseT??-1e9)+RAISE_GAP-S.t));
+const lastPLR=()=>{const r=plRatio(0);return r==null?0:r};
+const ppRate=()=>Math.max(.5,(lastPLR()<0?.7:lastPLR()>=.06?.9:.8)-.1*(S.raisePen||0));
+const PP_RATE=.85,ppCool=raiseCool;
+function privPlace(pct){if((S.tier||0)<2||ppCool()>0||!useAp(1))return;const V=valuation(),amt=Math.round(V*pct/1e5)*1e5;if(amt<1e6){S.ap++;return}const rt=ppRate();
+  const o={id:S.nid++,k:'pp',n:'私募',who:pick(['策略投資人（建材集團）','私募基金','產業投資公司','壽險公司投資部']),amt,d:`估值 ${Math.round(rt*100)} 折`,disc:rt,fee:Math.round(amt*.03)};
   const own=(S.own??1)*(1-offerShare(o));if(own<.51){S.ap++;return modal('不能辦理',`<p>這次私募後你的持股會掉到 ${(own*100).toFixed(1)}%，遊戲中老闆持股至少要 51%。請選小一點的金額。</p>`)}
-  S.offers=(S.offers||[]).concat([o]);S.ppT=S.t;takeOffer(o.id)}
-function takeOffer(id){const o=(S.offers||[]).find(x=>x.id===id);if(!o)return;const sh=offerShare(o),own=(S.own??1)*(1-sh);
+  S.offers=(S.offers||[]).concat([o]);takeOffer(o.id)}
+function takeOffer(id){const o=(S.offers||[]).find(x=>x.id===id);if(!o)return;if(o.k!=='er'&&raiseCool()>0)return modal('還不能募資',`<p>上一次增資才過不久，股東要先看到那筆錢的成果。還要 <b>${raiseCool()} 天</b>才能再募資。</p><p class="sub">現金真的不夠時，可以用銀行週轉金，或財務急診的緊急增資（估值打折）。</p>`);const sh=offerShare(o),own=(S.own??1)*(1-sh);
   if(own<.51){modal('不能接受',`<p>接受這筆增資後，你的持股會掉到 ${(own*100).toFixed(1)}%，失去過半的經營權。遊戲中老闆持股至少要 51%。</p>`);return}
-  S.own=own;S.cash+=o.amt;S.capital=capitalNow()+o.amt;if(S.decl)S.decl.net+=o.amt;S.offers=S.offers.filter(x=>x.id!==id);if(o.fee){expense(o.fee);log(`私募的律師、會計師與承銷費用 ${W(o.fee)}。`)}
+  S.own=own;S.cash+=o.amt;S.capital=capitalNow()+o.amt;if(S.decl)S.decl.net+=o.amt;S.offers=S.offers.filter(x=>x.id!==id);if(o.fee){expense(o.fee);log(`私募的律師、會計師與財務顧問費用 ${W(o.fee)}。`)}if(o.k!=='er'){S.raiseT=S.t;S.offers=S.offers.filter(x=>x.k==='er');S.raiseDue={y:Math.floor(S.t/360)+1,cap:capitalNow(),amt:o.amt}}
   log(`${o.who}增資 ${W(o.amt)}，取得 ${(sh*100).toFixed(1)}% 股權。`);
   modal('增資完成',`<p>${esc(o.who)}投入 <b>${W(o.amt)}</b>，取得 ${(sh*100).toFixed(1)}% 股權。</p><div class="kv"><span>資本額</span><span>${W(S.capital)}</span><span>你的持股</span><span>${(S.own*100).toFixed(1)}%</span><span>申報淨值</span><span>${W(declNet())}</span><span>承攬總額上限</span><span>${W(capLimit())}</span></div><p class="sub">辦完資本額變更登記，淨值同步提高（遊戲簡化）。每年 1 月要依上一年度獲利的一半，按股權比例分紅給其他股東。</p>`)}
 const retained=()=>Math.max(0,Math.round(netWorth()-capitalNow()));
@@ -1047,6 +1051,9 @@ function ipoGo(){const st=S.ipo||0;if(st>=3||!ipoConds().every(x=>x[1]))return;
   modal(st===1?'🔔 股票上櫃':'🏛️ 股票上市',`<div class="scene">${hqSVG(4,true)}</div><p class="story">${st===1?'敲鑼的那一刻，你想起第一次去銀行借週轉金，行員連公司名字都念錯。':'交易所的大螢幕上，跑過你公司的名字。'}</p><div class="kv"><span>發行新股</span><span>${Math.round(pct*100)}%</span><span>募得資金</span><span>${W(raise)}（承銷費 ${W(fee)}）</span><span>你的持股</span><span>${(own*100).toFixed(1)}%</span><span>資本額</span><span>${W(capitalNow())}</span></div><p class="sub">從現在起，每年獲利都要對股東交代：股東預期是資本額的 8%，或前三年平均獲利的九成，取高的。沒達標信譽下降、估值下修；連續兩年沒達標，董事會會要求提高配息。另外每月多一筆上市櫃維持費。公司估值提高三成。</p>`)}
 const ipoAvg=h=>{const y=h.slice(-3);return y.length?y.reduce((a,x)=>a+x.pl,0)/y.length:0};
 const ipoTarget=()=>Math.round(Math.max(capitalNow()*.08,ipoAvg(S.plHist||[])*.9));
+function raiseReview(){const r=S.raiseDue;if(!r)return;const y=Math.floor(S.t/360);if(y<r.y+1)return;const h=(S.plHist||[]).slice(-1)[0];S.raiseDue=null;if(!h)return;const need=Math.round(r.cap*.05);
+  if(h.pl>=need){S.raisePen=Math.max(0,(S.raisePen||0)-1);log(`股東會：增資後這一年賺了 ${W(h.pl)}，達到承諾的 ${W(need)}。`)}
+  else{S.raisePen=Math.min(3,(S.raisePen||0)+1);S.rep=Math.max(0,S.rep-3);S.modals.push({title:'股東會：增資的錢沒有賺回來',body:`${say('mei','老闆，股東會上大家臉色不好看。')}<p>去年增資 ${W(r.amt)}，股東期待增資後一年至少賺到資本額的 5%（${W(need)}），實際只有 <b>${W(h.pl)}</b>。</p><ul class="cl"><li>信譽 −3</li><li>下次私募的價格再少一折（目前累計 ${S.raisePen} 次，最多三次）</li><li>投資人上門出的金額也會變少</li></ul><p class="sub">之後做到獲利承諾，會一次恢復一折。</p>`})}}
 function ipoYear(){if((S.ipo||0)<2)return;const h=S.plHist||[];if(h.length<1)return;const cur=h[h.length-1],tg=Math.round(Math.max(cur.cap*.08,ipoAvg(h.slice(0,-1))*.9));
   if(S.t-(S.ipoT||0)<200&&(S.ipo||0)===2&&!S.ipoY1){S.ipoY1=1;return}S.ipoY1=1;
   if(easy()){if(cur.pl>=tg)clampRep(1);log(`股東會：去年獲利 ${W(cur.pl)}（股東預期 ${W(tg)}）。`);return}
@@ -1063,9 +1070,9 @@ function vIPO(){const st=S.ipo||0;if((S.tier||0)<3&&!st)return '';const c=ipoCon
 function vCapital(){if((S.tier||0)<1)return '';if(!S.offers||S.t>=(S.offT||0))genOffers();const own=S.own??1,pl=S.yrPL||0;
   return `<div class="card"><h2>資本額與增資</h2><div class="kv"><span>資本額</span><span>${W(capitalNow())}</span><span>你的持股</span><span>${(own*100).toFixed(1)}%</span><span>公司估值</span><span>約 ${W(valuation())}（淨值 × 信譽加成）</span><span>今年到目前獲利</span><span class="${pl<0?'neg':''}">${W(pl)}</span>${own<1?`<span>明年 1 月分紅</span><span>約 ${W(Math.max(0,pl)*.5*(1-own))}</span>`:''}</div>
   <span class="sub">增資讓現金和資本額變多，淨值跟著提高，承攬總額上限（淨值 × 20）也變大。代價是讓出股權，每年要把獲利的一半按比例分給其他股東。老闆持股至少 51%。</span>
-  <div class="stack">${(S.offers||[]).map(o=>{const sh=offerShare(o),after=own*(1-sh);return btn('offer',`${o.n}：${esc(o.who)}出資 ${W(o.amt)}<small>${o.d}要求 ${(sh*100).toFixed(1)}% 股權，你的持股會變成 ${(after*100).toFixed(1)}%；承攬上限增加約 ${W(o.amt*20)}${after<.51?'。<b>持股會低於 51%，不能接受</b>':''}</small>`,{arg:o.id,o:1,dis:after<.51})}).join('')||'<span class="sub">目前沒有人想投資。信譽越高，願意投資的人越多。</span>'}</div>
-  <span class="sub">名單約每 3 個月更新一次；出資金額會隨公司估值變大。</span>
-  ${(S.tier||0)>=2?`<b>私募（洽特定人增資）</b><span class="sub">不用等投資人上門，自己決定募多少。價格是估值的八五折，另付約 1% 的律師、會計師費用，要開股東會（1 點）；辦完 180 天內不能再辦。</span>${ppCool()?`<span class="sub">還要 ${ppCool()} 天才能再辦私募。</span>`:`<div class="seg">${[.1,.2,.3].map(q=>{const amt=Math.round(valuation()*q/1e5)*1e5,o={amt,disc:PP_RATE},after=own*(1-offerShare(o));return btn('privPl',`募 ${W(amt)}<small>持股 → ${(after*100).toFixed(0)}%</small>`,{arg:q,o:1,dis:after<.51||S.ap<1||amt<1e6})}).join('')}</div>`}`:''}</div>`}
+  <div class="stack">${(S.offers||[]).map(o=>{const sh=offerShare(o),after=own*(1-sh);return btn('offer',`${o.n}：${esc(o.who)}出資 ${W(o.amt)}${o.k==='er'?'':''}<small>${o.d}要求 ${(sh*100).toFixed(1)}% 股權，你的持股會變成 ${(after*100).toFixed(1)}%；承攬上限增加約 ${W(o.amt*20)}${after<.51?'。<b>持股會低於 51%，不能接受</b>':''}</small>`,{arg:o.id,o:1,dis:after<.51})}).join('')||'<span class="sub">目前沒有人想投資。信譽越高，願意投資的人越多。</span>'}</div>
+  <span class="sub">名單約每 3 個月更新一次；出資金額會隨公司估值變大。<b>任何一種增資之後一年內不能再募資</b>，而且增資後那一年要賺到資本額的 5%，沒做到信譽 −3、下次募資更貴。${raiseCool()?`<br>還要 ${raiseCool()} 天才能再募資。`:''}${S.raiseDue?`<br>增資承諾：${S.raiseDue.y+1} 年 1 月結算時，${S.raiseDue.y} 年的獲利要達到 ${W(Math.round(S.raiseDue.cap*.05))}。`:''}</span>
+  ${(S.tier||0)>=2?`<b>私募（洽特定人增資）</b><span class="sub">不用等投資人上門，自己決定募多少。價格看去年獲利：獲利達資本額 6% 打九折、有賺打八折、虧損打七折${S.raisePen?`，再因沒做到增資承諾少 ${S.raisePen} 折`:''}（現在 <b>${Math.round(ppRate()*100)} 折</b>）；另付約 3% 的律師、會計師與財務顧問費用，要開股東會（1 點）。</span>${ppCool()?`<span class="sub">還要 ${ppCool()} 天才能再募資。</span>`:`<div class="seg">${[.1,.2,.3].map(q=>{const amt=Math.round(valuation()*q/1e5)*1e5,o={amt,disc:ppRate()},after=own*(1-offerShare(o));return btn('privPl',`募 ${W(amt)}<small>持股 → ${(after*100).toFixed(0)}%</small>`,{arg:q,o:1,dis:after<.51||S.ap<1||amt<1e6})}).join('')}</div>`}`:''}</div>`}
 // 承攬總額（認定辦法第 6 條）：已簽約未完工工程的承攬造價，扣除已完成估驗計價（含保留款）後的總和
 const unbilled=p=>Math.max(0,p.price*(1-(p.pays||[]).filter(x=>x.fired).reduce((b,x)=>b+(x.pct||0),0)));
 const yearUsed=()=>S.jobs.reduce((a,p)=>a+unbilled(p),0),yearAward=()=>(S.award||[]).filter(a=>S.t-a.t<360).reduce((x,a)=>x+a.amt,0),declNet=()=>S.decl?S.decl.net:1000000,capLimit=()=>Math.max(0,Math.round(declNet()*20)),canTake=pr=>(S.tier||0)<1||yearUsed()+pr<=capLimit();
@@ -1762,6 +1769,7 @@ function tick(){
 function fixSubFlags(){const own=id=>{const j=S.jobs.find(x=>x.id===id)||S.warr.find(x=>x.id===id);return j?(j.own||(j.sub?'sub':'other')):null};
   [...(S.recv||[]),...(S.claims||[])].forEach(r=>{if(r.sub&&r.pid!=null){const o=own(r.pid);if(o&&o!=='sub'){r.sub=false;if(o==='pub')r.pub=true}}})}
 function migrate(){
+  if(S&&S.ppT!=null&&S.raiseT==null)S.raiseT=S.ppT;
   if(S&&S.jobs&&!S.fixSafeQC2){S.fixSafeQC2=1;S.jobs.forEach(p=>{delete p.qcGrand});const n=(S.staff||[]).filter(f=>f.k==='safe'&&S.jobs.some(p=>p.qcBy===f.id)).length;if(n&&S.modals)S.modals.push({title:'規則調整：一個人一種職務',body:`<p>同一個人在同一個工地不能同時是職安和品管。</p><p>目前有 ${n} 位職安管理員被指定為品管，他們在那個工地只算品管，<b>不再算公司的職安人數</b>，也沒有職安派駐的減損效果。工程完工後就恢復為職安。</p><p class="sub">公司職安人數不夠時，新工程會無法開工，可到「公司 → 人員」查看。</p>`})}
   try{fixSubFlags()}catch(e){}
   {const fx=o=>{if(o&&UPOLD[o.who])o.who=UPOLD[o.who]};(S.jobs||[]).forEach(fx);(S.mkt||[]).forEach(fx);(S.offers||[]).forEach(o=>{if(o.who)o.who=o.who.replace('上林營造','穩穩來營造')});if(S.rel)for(const k in UPOLD)if(k in S.rel){S.rel[UPOLD[k]]=S.rel[k];delete S.rel[k]}const tx=x=>{if(x&&typeof x.label==='string')for(const k in UPOLD)x.label=x.label.split(k).join(UPOLD[k])};(S.recv||[]).forEach(tx);(S.claims||[]).forEach(tx)}
