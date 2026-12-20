@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.21.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.22.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -225,6 +225,7 @@ const TYPES={
  sub_struct:{n:'結構體分包',own:'sub',amt:[1000,2600],dur:[80,140],m:[7,10],art:'wall',tier:2},
  pub_lib:{n:'公共圖書館新建工程',own:'pub',amt:[3000,9000],dur:[180,280],m:[18,24],art:'wall',tier:3},
  pub_widen:{n:'道路拓寬工程',own:'pub',amt:[2800,8500],dur:[160,260],m:[18,24],art:'road',tier:3},
+ dev_apt:{n:'自建集合住宅',own:'dev',amt:[0,0],dur:[0,0],m:[8,8],art:'wall',tier:99},
  pri_apt:{n:'集合住宅新建',own:'pri',amt:[3500,9000],dur:[200,300],m:[10,16],art:'wall',tier:3},
  pri_fac:{n:'廠房新建',own:'pri',amt:[3000,8500],dur:[160,260],m:[10,15],art:'wall',tier:3},
  sub_big:{n:'大型建案結構分包',own:'sub',amt:[3000,8000],dur:[140,220],m:[6,9],art:'wall',tier:3},
@@ -720,9 +721,9 @@ function forecast(){
   // 照目前施工速度，30 天內會做到的估驗點（含完工尾款，驗收約 7 天）
   S.jobs.forEach(p=>{if((p.phase||'work')!=='work'||!p.pays)return;const eta=Math.max(1,etaDays(p)),rate=(100-p.prog)/eta;
    p.pays.forEach(x=>{if(x.fired||!(x.at>0))return;const k=x.at>=100?eta+7:Math.max(0,(x.at-p.prog)/Math.max(rate,1e-6));at(S.t+k+(x.delay||0)+(x.chk?(p.term||0):0),Math.round(p.price*x.pct),'bill')})});
-  for(let m=S.month+1;m*30-S.t<=H;m++)at(m*30,-(overhead()+S.loans.reduce((a,l)=>a+Math.round(l.amt*l.rate),0)));
+  for(let m=S.month+1;m*30-S.t<=H;m++)at(m*30,-(overhead()+S.loans.reduce((a,l)=>a+Math.round(l.amt*l.rate),0)+(S.devs||[]).reduce((a,d)=>a+Math.round((d.loanL+d.loanB)*d.rate/12),0)));
   S.loans.forEach(l=>at(l.due,-l.amt));
-  S.jobs.forEach(p=>{if((p.phase||'work')!=='work')return;const per=(p.cost-(p.pre||0))/p.dur,rem=Math.ceil(p.dur*(100-p.prog)/100);for(let k=1;k<=Math.min(H,rem);k++){d[k]-=per;out+=per}});
+  S.jobs.forEach(p=>{if((p.phase||'work')!=='work')return;const per=(p.cost-(p.pre||0))/p.dur*(p.own==='dev'?.4:1),rem=Math.ceil(p.dur*(100-p.prog)/100);for(let k=1;k<=Math.min(H,rem);k++){d[k]-=per;out+=per}});
   let c=S.cash,min=c,day=0;for(let k=0;k<=H;k++){c+=d[k];if(c<min){min=c;day=k}}
   return {end:c,min,day,inRecv:inc.recv,inBill:inc.bill,out};
 }
@@ -898,7 +899,7 @@ function accept(id,k){
   if(k==='all')clampRep(1);
   log(`「${p.name}」${k==='all'?'全部':'重點'}改善缺失，花 ${W(a.cost)}、${a.days} 天。`);
 }
-function complete(p,note){
+function complete(p,note){if(p.own==='dev')return devComplete(p,note);
   const late=Math.max(0,Math.ceil((p.doneT??S.t)-p.deadline-1e-9)),pen=Math.round(Math.min(p.price*.1,p.price*.001*late)),cutAmt=p.cut||0;
   const q=Math.max(0,Math.min(100,Math.round(p.q)));
   let dr=q>=85?3:q>=70?1:q>=55?-1:-4;if(late>0)dr-=Math.min(4,Math.ceil(late/5));
@@ -934,8 +935,8 @@ function monthClose(){
   if((S.tier||0)>=2&&mon()===8&&S.t-(S.tLast||S.t2||0)>=180){const e=evalGrade();(S.evals=S.evals||[]).push({t:S.t,...e});log(`年度營造業評鑑：第${'一二三'[e.g-1]}級。`);modal('年度營造業評鑑',`<p>今年的評鑑結果是 <b>第${'一二三'[e.g-1]}級</b>。</p><div class="kv"><span>近一年完工</span><span>${W(e.val)}</span><span>平均品質</span><span>${e.aq.toFixed(0)} 分</span><span>逾期超過 10 天</span><span>${e.lates} 件</span><span>工安事故</span><span>${e.acc} 次</span></div><p class="sub">${evText()}${e.g===3?'<b class="neg">評鑑第三級的營造業不能承攬公共工程。</b>':e.g===1?'第一級：民間與分包案比較容易得標。':''}</p>`)}
   if((S.tier||0)>=1&&mon()===8){const fresh=S.t-(S.regT??S.tLast??0)<360,nw=Math.max(0,Math.round(netWorth())),n=fresh?Math.max(capitalNow(),nw):nw;S.decl={net:n,t:S.t};log(`申報淨值 ${W(n)}，承攬總額上限 ${W(n*20)}。`);modal('年度淨值申報',`<p>每年 6 到 7 月，營造業要向縣市政府申報淨值和承攬總額。</p><p>今年申報淨值 <b>${W(n)}</b>，承攬總額上限是 <b>${W(n*20)}</b>。</p>${fresh?'<p class="sub">剛登記未滿一年，申報淨值最低以資本額計算。明年起照帳上淨值申報。</p>':nw<capitalNow()?`<p class="neg">帳上淨值 ${W(nw)} 已低於資本額 ${W(capitalNow())}。虧損會直接縮小承攬額度，可以靠賺錢、增資或盈餘轉增資補回來。</p>`:''}`)}
   if(S.pe&&S.t-(S.peT||0)>=360){S.peT=(S.peT||0)+360;expense(peFee());log(`專任工程人員年度證照費 ${W(peFee())}。`)}const oh=overhead();S.cash-=oh;let it=0;
-  S.loans.forEach(l=>{const i=Math.round(l.amt*l.rate);it+=i;S.cash-=i});
-  log(`月結：管銷 ${W(oh)}${it?`，利息 ${W(it)}`:''}。現金 ${W(S.cash)}。`);
+  S.loans.forEach(l=>{const i=Math.round(l.amt*l.rate);it+=i;S.cash-=i});const dit=devMonth();
+  log(`月結：管銷 ${W(oh)}${it?`，利息 ${W(it)}`:''}${dit?`，建案融資利息 ${W(dit)}`:''}。現金 ${W(S.cash)}。`);
   S.yrPL=(S.yrPL||0)-oh-it;if(S.sal)S.purse=(S.purse||0)+S.sal;
   if(mon()===1){(S.plHist=S.plHist||[]).push({t:S.t,pl:S.yrPL||0,cap:capitalNow()});bankReview();ipoYear();raiseReview();const pl=S.yrPL||0,own=S.own??1,r=S.divR??.5;if(pl>0&&r>0){const tot=Math.round(pl*r),mine=Math.round(tot*own),oth=tot-mine;S.cash-=tot;S.purse=(S.purse||0)+mine;S.divPaid=S.t;log(`發放股東分紅 ${W(tot)}（你分到 ${W(mine)}）。`);modal('年度股東分紅',`<p>去年公司獲利 ${W(pl)}，提撥 ${Math.round(r*100)}% 分紅，共 ${W(tot)}。</p><div class="kv"><span>你（${(own*100).toFixed(1)}%）</span><span>${W(mine)}，轉入個人帳戶</span>${oth?`<span>其他股東</span><span>${W(oth)}</span>`:''}</div><p class="sub">沒分掉的 ${W(pl-tot)} 留在公司，是保留盈餘，可以辦盈餘轉增資。</p>`)}S.yrPL=0}
 }
@@ -953,10 +954,11 @@ function step(dt,offline){
     let np=Math.min(100,p.prog+dt/p.dur*100*spd);
     const ev=p.ev.find(e=>!e.done&&np>=e.at);
     if(ev){np=ev.at;ev.done=true;p.wait=p.chain&&p.chain.length?p.chain.shift():pickCard(p).id;dirty=true}
-    const sp=(p.cost-(p.pre||0))*(np-p.prog)/100*(1-waste)*(RU?RU.c:1);p.spent+=sp;S.cash-=sp;p.prog=np;{const tp=estPL(p).pf*np/100;S.yrPL=(S.yrPL||0)+tp-(p.rp||0);p.rp=tp}
+    const sp=(p.cost-(p.pre||0))*(np-p.prog)/100*(1-waste)*(RU?RU.c:1);p.spent+=sp;S.cash-=sp;p.prog=np;if(p.own!=='dev'){const tp=estPL(p).pf*np/100;S.yrPL=(S.yrPL||0)+tp-(p.rp||0);p.rp=tp}
     firePays(p,false);
     if(p.prog>=100&&!p.wait)enterAccept(p);
   }
+  devTick(dt);if(S.devCo&&S.t>=(S.landNext||0))refreshLand();
   autoRun();
   S.warr=S.warr.filter(w=>{
     if(S.t>=w.until){log(`「${w.name}」保固期滿。`);if(w.gb&&w.gk==='cash'){S.cash+=w.gb;log(`保固保證金退還 ${W(w.gb)}。`)}return false}
@@ -991,7 +993,7 @@ const wip=()=>S.jobs.reduce((a,p)=>a+Math.max(0,(p.spent||0)+(p.extra||0)-p.pric
 // 每件在建工程的部位＝已投入成本＋已認列毛利－已請款（含訂金、預付款）。正數是在建工程資產，負數是還沒履約的預收款（負債）
 const jobPos=p=>(p.spent||0)+(p.extra||0)+(p.rp||0)-p.price*(p.pays||[]).filter(x=>x.fired).reduce((b,x)=>b+(x.pct||0),0);
 const unearned=()=>S.jobs.reduce((a,p)=>a+Math.max(0,-jobPos(p)),0);
-const netWorth=()=>S.jobs.reduce((a,p)=>a+jobPos(p),0)+S.cash+S.recv.reduce((a,r)=>a+r.amt,0)+S.claims.reduce((a,c)=>a+c.amt,0)+S.jobs.reduce((a,p)=>a+(p.pbOn==='cash'?p.pbAmt:0)+(p.dg||0),0)+S.warr.reduce((a,w)=>a+(w.gk==='cash'?w.gb:0),0)-S.loans.reduce((a,l)=>a+l.amt,0);
+const netWorth=()=>S.jobs.reduce((a,p)=>a+jobPos(p),0)+S.cash+S.recv.reduce((a,r)=>a+r.amt,0)+S.claims.reduce((a,c)=>a+c.amt,0)+S.jobs.reduce((a,p)=>a+(p.pbOn==='cash'?p.pbAmt:0)+(p.dg||0),0)+S.warr.reduce((a,w)=>a+(w.gk==='cash'?w.gb:0),0)-S.loans.reduce((a,l)=>a+l.amt,0)+devNet();
 const CAPITAL=[0,1000000,3600000,12000000,22500000];
 const capitalNow=()=>Math.max(S.capital||0,CAPITAL[S.tier||0]);
 // 增資：投資人依公司估值出資，換取股權；每年 1 月依上一年度獲利分紅
@@ -1175,6 +1177,7 @@ function inboxItems(){
     if(behind(p)&&!p.rush)it.push({k:'bh'+p.id,t:'進度落後，會逾期',s:p.name,body:`<p>照目前速度約 ${Math.ceil(etaDays(p))} 天完工，但期限只剩 ${Math.max(0,Math.ceil(p.deadline-S.t))} 天。逾期每天罰合約金額千分之一，信譽也會掉。</p><div class="stack">${Object.entries(RUSH).map(([k,r])=>btn('rush',`${r.n}${r.ap?`（${r.ap} 點）`:''}<small>${r.d}</small>`,{arg:p.id+','+k,o:1,dis:r.ap&&S.ap<r.ap})).join('')}</div>`});
     if(p.ext>0&&has('prep'))it.push({k:'ex'+p.id,t:`可以申請展延 ${p.ext} 天`,s:p.name,body:`<p>天候或業主造成的延誤，可以申請工期展延。成功機會約 ${Math.round(extChance(p)*100)}%。</p>${btn('extend','送出展延申請',{arg:p.id})}`});
   }
+  (S.devs||[]).forEach(d=>{if(d.phase==='ready')it.push({k:'dv'+d.id,t:'建照下來了，可以開工',s:d.nm,body:`<p>「${esc(d.nm)}」拿到建照了。${d.k==='buy'?`買地滿 18 個月還沒動工，銀行會收回一成本金（還剩約 ${Math.max(0,Math.ceil(d.t0+540-S.t))} 天）。`:''}</p>${btn('devStart','開工，交給自家營造',{arg:d.id,dis:S.jobs.length>=S.crews})}`})});
   if(S.claims.length)it.push({k:'cl',t:`可以請款 ${S.claims.length} 筆`,s:'財務',body:`${say('mei','老闆，這幾筆做到請款點了，要送件對方才會付錢喔！')}<div class="kv">${S.claims.map(c=>`<span>${esc(c.label)}</span><span>${W(c.amt)}</span>`).join('')}</div>${btn('claimAll',`全部送件<small>合計 ${W(S.claims.reduce((a,c)=>a+c.amt,0))}</small>`)}`});
   if(S.sp)it.push({k:'sp',t:`專長點數 ${S.sp} 點`,s:'公司',body:`<p>你有 ${S.sp} 點專長點數還沒分配。</p>${btn('tab','去分配',{arg:'life:skill'})}`});
   const L=S.later||[];it.sort((a,b)=>(a.k===S.front?-1:0)-(b.k===S.front?-1:0)||L.indexOf(a.k)-L.indexOf(b.k));
@@ -1236,7 +1239,7 @@ function vTown(it){const t=townSVG(),ic={ev:'❗',pr:'📝',ac:'🔍',bh:'⏰',e
   const lv=townLv(),nx=TOWN[lv+1],pc=nx?Math.min(100,Math.round(((S.total||0)-TOWN[lv][0])/(nx[0]-TOWN[lv][0])*100)):100;
   const bar=`<div class="tlv"><b>🏘️ ${TOWN[lv][1]}</b><span class="mbar"><i style="width:${pc}%"></i></span><span class="sub">${nx?`累計完工 ${W(S.total||0)}／${W(nx[0])} → ${nx[1]}`:'你蓋出了一座都會'}</span></div>`;
   return `<div class="town">${t.svg}${b}${lots}</div>${bar}`}
-function monthPL(){const g=S.jobs.filter(p=>(p.phase||'work')==='work').reduce((a,p)=>{const e=estPL(p);return a+Math.max(0,e.pf)/Math.max(30,p.cdur||p.dur||30)*30},0);
+function monthPL(){const g=S.jobs.filter(p=>(p.phase||'work')==='work'&&p.own!=='dev').reduce((a,p)=>{const e=estPL(p);return a+Math.max(0,e.pf)/Math.max(30,p.cdur||p.dur||30)*30},0);
   const h=(S.hist||[]).slice(0,10),mr=h.length?Math.max(.05,h.reduce((a,x)=>a+x.profit,0)/Math.max(1,h.reduce((a,x)=>a+x.price,0))):.12,oh=overhead();
   return {g:Math.round(g),oh,pl:Math.round(g-oh),mr,be:Math.round(oh/mr)}}
 function vDash(){const fc=forecast(),rv=(S.recv||[]).reduce((a,r)=>a+r.amt,0)+(S.claims||[]).reduce((a,c)=>a+c.amt,0),busy=S.jobs.filter(p=>(p.phase||'work')==='work').length,t=S.tier||0;
@@ -1405,7 +1408,9 @@ const STG=['評估','承攬','發包','施工','驗收','保固'];
 const stage=i=>`<div class="stg">${STG.map((n,k)=>`<span class="${k<i?'d':k===i?'c':''}">${n}</span>`).join('')}</div>`;
 function vMarket(){
   const full=S.jobs.length>=S.crews;
-  return `${eraChip()}<div class="card"><h2>接案</h2><span class="sub">名單 <span data-live="mkt"></span> 天後更新。${(S.tier||0)>=1?`單案上限 ${W(jobLimit())}；承攬總額還可以再接 ${W(Math.max(0,capLimit()-yearUsed()))}。`:''}${full?'工班都在忙，完工後才能再接案。':''}</span>${has('scout')&&(S.tier||0)>=1?`<div class="kv"><span>承攬總額（未完工、未估驗）</span><span class="${yearUsed()>capLimit()*.8?'neg':''}">${W(yearUsed())} / ${W(capLimit())}</span></div>${tip('cap','承攬總額怎麼算',`承攬總額＝已簽約未完工工程的金額，扣掉已估驗計價的部分，不得超過申報淨值 20 倍。申報淨值 ${W(declNet())}，每年 7 月以當時帳上淨值重新申報（目前帳上約 ${W(netWorth())}）。`)}`:''}${has('scout')&&S.mkt.some(j=>TYPES[j.ty].own==='sub')?`<span class="sub"><b>上包交情（只影響分包案）</b></span><div class="kv">${UPPER.map(n=>`<span>${n}</span><span>${relName(rel(n))}（${Math.round(rel(n))}）　${TERM[n]?TERM[n]+' 天票':'付現'}</span>`).join('')}</div>${tip('rel','交情有什麼用','跟上包的交情只影響分包案：案子做得好會變熟，分包比較容易得標；到老交情，請款審核也比較快。民間案和公共工程不看交情。')}`:''}</div>`+
+  const mt=devOn()?`<div class="seg">${btn('mtab','📋 工程案源',{arg:'job',o:S.mtab==='dev'})}${btn('mtab','🏗️ 自建案',{arg:'dev',o:S.mtab!=='dev'})}</div>`:'';
+  if(devOn()&&S.mtab==='dev')return mt+eraChip()+vDev();
+  return `${mt}${eraChip()}<div class="card"><h2>接案</h2><span class="sub">名單 <span data-live="mkt"></span> 天後更新。${(S.tier||0)>=1?`單案上限 ${W(jobLimit())}；承攬總額還可以再接 ${W(Math.max(0,capLimit()-yearUsed()))}。`:''}${full?'工班都在忙，完工後才能再接案。':''}</span>${has('scout')&&(S.tier||0)>=1?`<div class="kv"><span>承攬總額（未完工、未估驗）</span><span class="${yearUsed()>capLimit()*.8?'neg':''}">${W(yearUsed())} / ${W(capLimit())}</span></div>${tip('cap','承攬總額怎麼算',`承攬總額＝已簽約未完工工程的金額，扣掉已估驗計價的部分，不得超過申報淨值 20 倍。申報淨值 ${W(declNet())}，每年 7 月以當時帳上淨值重新申報（目前帳上約 ${W(netWorth())}）。`)}`:''}${has('scout')&&S.mkt.some(j=>TYPES[j.ty].own==='sub')?`<span class="sub"><b>上包交情（只影響分包案）</b></span><div class="kv">${UPPER.map(n=>`<span>${n}</span><span>${relName(rel(n))}（${Math.round(rel(n))}）　${TERM[n]?TERM[n]+' 天票':'付現'}</span>`).join('')}</div>${tip('rel','交情有什麼用','跟上包的交情只影響分包案：案子做得好會變熟，分包比較容易得標；到老交情，請款審核也比較快。民間案和公共工程不看交情。')}`:''}</div>`+
   (S.mkt.map(j=>{if(S.mopen!==j.id&&!(S.sel&&S.sel.id===j.id))return mktRow(j);if(TYPES[j.ty].own==='pub')return vPub(j,full);const T=TYPES[j.ty],sub=T.own==='sub',est=j.price*(1-j.m/100),sel=S.sel&&S.sel.id===j.id?S.sel:null,seen=j.seen||{},tr=j.tr||[];
    const e=estErr()*(seen.site?.5:has('scout')?1.4:1),pay0=payOf(j),pay=sel?applyClause(pay0,sel.cl,sel.mode):pay0,adv=pay.k==='sub'?pay.a:pay.k==='3331'?.3:pay.d;
    const known=tr.filter(t=>seen[TRAITS[t][0]]);
@@ -1648,8 +1653,140 @@ if(S&&S.phase==='play'&&!S.modeFix){S.modeFix=1;if(S.mode!=null&&(S.log||[]).som
   live();
   if(S.jumpTodo){S.jumpTodo=0;const el=document.getElementById('todo');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})}
 }
+// ===== 自建自售（v1.22.0，規格：築夢人生-自建自售規格 v0.3）=====
+// 乙等起設立建設子公司；土地案源分「地主賣地」與「地主找合建」；用土地開發分析法 V=S÷(1+R)÷(1+i)−(C+M) 估地價，R 由玩家自訂
+const RG=[
+ {n:'台北市',land:[.55,.65],c:[.18,.23],spd:1.15,jv:[.30,.35],pl:['大安','信義','中山','松山','內湖','士林','文山','北投']},
+ {n:'新北、桃園',land:[.45,.55],c:[.23,.28],spd:1.0,jv:[.35,.40],pl:['板橋','新莊','中和','三重','林口','桃園','中壢','青埔']},
+ {n:'台中、台南、高雄',land:[.35,.45],c:[.28,.33],spd:.9,jv:[.40,.45],pl:['台中七期','北屯','台南東區','安平','高雄農16','鳳山','左營']},
+ {n:'非六都',land:[.20,.30],c:[.42,.50],spd:.7,jv:null,pl:['竹北','宜蘭','羅東','嘉義','屏東','花蓮','斗六']}];
+const PROD={sm:{n:'首購小宅',s:1,c:1,sp:1.3,cool:.75,d:'總價低、賣得快，打房影響小'},mid:{n:'換屋三房',s:1.05,c:1.05,sp:1,cool:.55,d:'一般家庭換屋，價格和銷售速度都居中'},lux:{n:'高端大坪',s:1.15,c:1.12,sp:.65,cool:.35,d:'單價高、賣得慢，打房時最慘'}};
+const DOWN={'.1':[1.25,'輕鬆付 10%'],'.2':[1,'標準 20%'],'.3':[.8,'高自備 30%']},PRICE={'-.05':[1.3,'低於行情 5%'],'0':[1,'照行情'],'.05':[.7,'高於行情 5%']};
+const DEV_RATE=.03,DEV_SETUP=1e6,DEV_CAP=2e7;
+const devMax=()=>(S.tier||0)>=4?3:1;
+const devOn=()=>(S.tier||0)>=3;
+const devYrs=L=>.5+devDur(L.C||L.Ce)/360+.15;
+const devDur=C=>Math.min(720,Math.round(240+C/1e6*2.2));
+const devI=yrs=>DEV_RATE*yrs*.6;
+const rRef=yrs=>Math.round(yrs<=1?8*yrs:yrs<=2?8+7*(yrs-1):yrs<=3?15+5*(yrs-2):20+4*(yrs-3));
+const devErr=L=>Math.max(.04,.12-.015*lv('est'))*(L.seen?.5:1);
+function genLand(){const tier=S.tier||0,ri=tier>=4?RI(0,3):pick([0,1,1,2,2,3]),g=RG[ri],jv=!!g.jv&&Math.random()<(ri===0?.55:.35);
+  const cmax=Math.min(jobLimit()*.75,4e8),Ce=Math.round(R(.45,1)*cmax/1e6)*1e6,cR=R(g.c[0],g.c[1]),St=Math.round(Ce/cR/1e6)*1e6;
+  const L={id:S.nid++,rg:ri,k:jv?'jv':'buy',nm:`${pick(g.pl)}${jv?'合建案':'建地'}`,St,Ce,mR:R(.08,.12),sx:R(.9,1.1),cx:R(.95,1.08),prod:'mid',until:S.t+90,seen:false,nego:false};
+  if(jv){const lo=g.jv[0];L.jv=[lo,(g.jv[0]+g.jv[1])/2,g.jv[1]]}else L.ask=Math.round(St*R(g.land[0],g.land[1])/1e5)*1e5;
+  return L}
+function refreshLand(){if(!S.devCo)return;S.lands=(S.lands||[]).filter(l=>S.t<l.until);while(S.lands.length<2)S.lands.push(genLand());S.landNext=S.t+90;dirty=true}
+// 估值：依選的產品，回傳估計值（含誤差區間）與土地開發分析法的最高可出地價
+function landCalc(L,R0){const P=PROD[L.prod],S0=L.St*P.s,C=L.Ce*P.c,M=L.St*L.mR*(L.k==='jv'?.6:1),yrs=.5+devDur(C)/360+.15,i=devI(yrs),e=devErr(L);
+  const share=L.k==='jv'?null:1,V=S0/(1+R0)/(1+i)-(C+M);
+  return {S0,C,M,yrs,i,e,V,rImp:L.k==='buy'?S0/((L.ask+C+M)*(1+i))-1:null}}
+const jvImp=(L,b)=>{const c=landCalc(L,0);return c.S0*b/((c.C+c.M)*(1+c.i))-1};
+function devSetup(){if(!devOn()||S.devCo||S.cash<DEV_CAP||!useAp(1))return;S.devCo={t:S.t};expense(DEV_SETUP);S.lands=[];refreshLand();log(`設立建設子公司「${S.brand||''}建設」，開辦費 ${W(DEV_SETUP)}。`);
+  modal('🏗️ 建設子公司成立',`${say('mei',`老闆，「${esc(S.brand||'')}建設」登記好了。資本額 2,000 萬由公司出資，合併計算還是在我們帳上。`)}<p>之後每季會有一兩筆土地案源：</p><ul class="cl"><li><b>地主賣地</b>：用土地開發分析法算出你最多能出多少，再決定買不買。</li><li><b>地主找合建</b>：不用買地，跟地主分房子。資金壓力小，利潤也小。</li></ul><p class="sub">房子由自家營造來蓋，一樣要符合單案承攬上限與承攬總額。</p>`)}
+function landSet(x){const [id,k,v]=x.split(',');const L=(S.lands||[]).find(l=>l.id==id);if(!L)return;if(k==='prod')L.prod=v;if(k==='R')S.devR=Math.max(0,Math.min(30,(S.devR??15)+(+v)))}
+function landScout(id){const L=(S.lands||[]).find(l=>l.id==id);if(!L||L.seen||!useAp(1))return;L.seen=true;log(`做完「${L.nm}」的市場調查，總銷和造價估得比較準了。`)}
+function landNego(id){const L=(S.lands||[]).find(l=>l.id==id);if(!L||L.k!=='buy'||L.nego||!useAp(1))return;L.nego=true;const ch=Math.min(.8,.35+.06*lv('bargain'));
+  if(Math.random()<ch){const a0=L.ask;L.ask=Math.round(L.ask*R(.92,.97)/1e5)*1e5;log(`「${L.nm}」議價成功，地主從 ${W(a0)} 降到 ${W(L.ask)}。`);modal('議價成功',`<p>地主鬆口了：${W(a0)} → <b>${W(L.ask)}</b>。</p>`)}
+  else{log(`「${L.nm}」議價沒談成。`);modal('議價沒談成',`<p>地主說這個價錢已經很實在了，不肯再降。</p><p class="sub">成功機會約 ${Math.round(ch*100)}%，議價專長越高越容易。</p>`)}}
+function landPass(id){S.lands=(S.lands||[]).filter(l=>l.id!=id);if(S.lopen==id)S.lopen=null}
+function landBuy(id){const L=(S.lands||[]).find(l=>l.id==id);if(!L||L.k!=='buy'||(S.devs||[]).filter(d=>d.phase!=='done').length>=devMax())return;
+  const c=landCalc(L,0),need=L.ask*.6+c.M*.3;if(S.cash<need)return modal('現金不夠',`<p>買地要先付自備款（地價六成）${W(L.ask*.6)}，加上規劃設計費 ${W(c.M*.3)}，合計 ${W(need)}。</p><p class="sub">土地融資最多五成，其中一成要動工後才撥。</p>`);
+  S.cash-=need;const d=devNew(L,1,L.ask);d.loanL=Math.round(L.ask*.4);d.inv+=need+d.loanL;d.mPaid=c.M*.3;
+  log(`買下「${L.nm}」，地價 ${W(L.ask)}；銀行土地融資 ${W(d.loanL)}（另一成動工後撥）。`);
+  modal('🏗️ 買地了',`<p>「${esc(L.nm)}」過戶完成。接下來建築師開始規劃設計，送建照約 5～8 個月。</p><div class="kv"><span>地價</span><span>${W(L.ask)}</span><span>自備款＋設計費</span><span>${W(need)}</span><span>土地融資</span><span>${W(d.loanL)}（年息約 ${pc(DEV_RATE)}）</span></div><p class="neg">買地後 18 個月內要動工，否則銀行每次展延會收回一成本金、利率加碼。</p>`)}
+function landJV(x){const [id,k]=x.split(',');const L=(S.lands||[]).find(l=>l.id==id);if(!L||L.k!=='jv'||(S.devs||[]).filter(d=>d.phase!=='done').length>=devMax())return;
+  const c=landCalc(L,0),need=c.M*.3;if(S.cash<need||!useAp(1))return;
+  const b=L.jv[+k],bonus=.04*lv('pr')+.03*lv('bargain'),ch=Math.min(.95,[.92,.6,.3][+k]+bonus);S.lands=S.lands.filter(l=>l!==L);S.lopen=null;
+  if(Math.random()>=ch){log(`「${L.nm}」合建沒談成，地主找了別家建商。`);return modal('合建沒談成',`<p>你開出建商分 ${pc(b)}，地主覺得太多，轉頭跟別家簽了。</p><p class="sub">成功機會約 ${Math.round(ch*100)}%；公關、議價專長越高越容易。</p>`)}
+  S.cash-=need;const d=devNew(L,b,0);d.inv+=need;d.mPaid=need;log(`和地主簽下「${L.nm}」合建契約，建商分 ${pc(b)}。`);
+  modal('🤝 合建契約簽了',`<p>地主出地，你出營建和規劃費用，完工後建商分 <b>${pc(b)}</b> 的房子自己賣。</p><p class="sub">接下來建築師開始規劃設計，送建照約 5～8 個月。</p>`)}
+function devNew(L,share,land){const P=PROD[L.prod],Sb=Math.round(L.St*P.s*L.sx),C=Math.round(L.Ce*P.c),n=Math.max(8,Math.round(Sb*share/(L.rg===0?3.2e7:L.rg===1?1.8e7:L.rg===2?1.4e7:1e7)));
+  const d={id:S.nid++,nm:L.nm.replace(/建地$|合建案$/,'')+'建案',rg:L.rg,k:L.k,prod:L.prod,share,land,Sb,C,cx:L.cx,M:Math.round(L.St*L.mR*(L.k==='jv'?.6:1)),n,sold:0,sf:0,col:0,rel:0,inv:0,loanL:0,loanB:0,rate:DEV_RATE,
+    sale:'pre',guar:'trust',down:'.2',pr:'0',phase:'design',t0:S.t,permitT:S.t+R(150,240),rev:0,cogs:0,recalls:0,mPaid:0};
+  (S.devs=S.devs||[]).push(d);S.lands=S.lands.filter(l=>l.id!==L.id);S.lopen=null;tab='market';S.mtab='dev';dirty=true;return d}
+const unitP=d=>d.Sb*d.share*(1+(+d.pr))*(d.sale==='post'?1.07:1)/d.n;
+const devJob=d=>S.jobs.find(p=>p.id===d.jobId);
+const devProg=d=>d.built?100:devJob(d)?devJob(d).prog:0;
+function devOpt(x){const [id,k,v]=x.split(',');const d=(S.devs||[]).find(z=>z.id==id);if(!d||d.phase!=='design'&&!(k==='pr'))return;if(k==='pr'&&d.sold>=d.n)return;d[k]=v}
+// 開工：交給自家營造承攬（內部合約），走一般的發包、施工、驗收
+function devStart(id){const d=(S.devs||[]).find(z=>z.id==id);if(!d||d.phase!=='ready')return;const price=Math.round(d.C/.92/1e4)*1e4;
+  if(S.jobs.length>=S.crews)return modal('工班都在忙','<p>自建案也要一組工班來蓋。等手上的工程完工，或多簽一組工班。</p>');
+  if(price>jobLimit()){limitModal(price);return}if(!canTake(price)){capModal(price);return}
+  const dur=devDur(d.C),cost=d.C*d.cx,ev=[{at:RI(10,25),done:false},{at:RI(35,50),done:false},{at:RI(60,75),done:false},{at:RI(85,95),done:false}];
+  const job={id:S.nid++,ty:'dev_apt',name:d.nm,who:`${S.brand||''}建設（自家）`,own:'dev',dev:d.id,price,cost0:cost,dur,cdur:dur*1.15,t0:S.t,deadline:S.t+dur*1.15,prog:0,cost,spent:0,extra:0,
+    q:70+3*lv('site')+(perk('crew')?3:0)+(S.qb||0)-qScale(price),ev,wait:null,used:[],pays:[],got:0,tr:[],rec:Math.min(100,30+10*lv('doc')),ext:0,term:0,phase:has('proc')?'proc':'work',crew:has('proc')?null:'std',mat:has('proc')?null:'batch',permit:null};
+  S.jobs.push(job);award(price);d.jobId=job.id;d.phase='build';d.startT=S.t;
+  if(d.k==='buy'){const x=Math.round(d.land*.1);d.loanL+=x;S.cash+=x;d.inv+=0}
+  log(`「${d.nm}」交給自家營造施工（內部合約 ${W(price)}）${d.k==='buy'?'，銀行撥下最後一成土地融資':''}。`);tab='work';S.open=job.id}
+// 營建融資：依已投入的營建成本撥 6 成（遊戲假設）
+function devTick(dt){(S.devs||[]).forEach(d=>{if(d.phase==='done')return;
+  if(d.phase==='design'&&S.t>=d.permitT){d.phase='ready';d.salesOn=d.sale==='pre';if(d.salesOn){const m=d.M*.3;S.cash-=m;d.inv+=m;d.mPaid+=m}log(`「${d.nm}」建照核發${d.sale==='pre'?'，預售開賣':''}。可以開工了。`);dirty=true;
+    modal('📜 建照下來了',`<p>「${esc(d.nm)}」拿到建造執照。${d.sale==='pre'?'接待中心開幕，<b>預售開賣</b>。':''}</p><p>到「接案 → 自建案」按<b>開工</b>，交給自家營造施工。</p>${d.k==='buy'?`<p class="sub">買地滿 18 個月（還剩約 ${Math.max(0,Math.ceil(d.t0+540-S.t))} 天）還沒動工，銀行會收回一成土地融資本金並加碼利率。</p>`:''}`)}
+  if(d.k==='buy'&&(d.phase==='design'||d.phase==='ready')&&S.t-d.t0>540+180*d.recalls){const x=Math.min(d.loanL,Math.round(d.land*.1));S.cash-=x;d.loanL-=x;d.rate+=.0025;d.recalls++;log(`「${d.nm}」買地超過期限未動工，銀行收回 ${W(x)} 本金、利率加碼。`);modal('銀行催動工',`<p>「${esc(d.nm)}」買地超過期限還沒動工。銀行同意展延，但收回一成本金 <b>${W(x)}</b>，利率加碼 0.25%。</p>`)}
+  const j=devJob(d);if(j&&d.loanB<(j.spent+j.extra)*.6){const x=(j.spent+j.extra)*.6-d.loanB;d.loanB+=x;S.cash+=x}
+  // 銷售
+  if(d.salesOn&&d.sold<d.n&&d.phase!=='usep'){const e=eraNow()&&S.era.id,P=PROD[d.prod],ef=e==='boom'?1.4:e==='cool'?P.cool:e==='quake'&&d.prod!=='lux'?1.1:1;
+    const rate=.05*d.n*RG[d.rg].spd*P.sp*PRICE[d.pr][0]*(d.built?1:DOWN[d.down][0])*ef/30;d.sf+=rate*dt*R(.6,1.4);
+    while(d.sf>=1&&d.sold<d.n){d.sf-=1;d.sold++;if(d.delivered){const u=unitP(d);S.cash+=u;S.flowIn=(S.flowIn||0)+u;devRecog(d,1,u);const pay=Math.min(d.loanL+d.loanB,u*.6);devRepay(d,pay)}}
+    if(d.sold>=d.n&&d.delivered)devDone(d)}
+  // 買方繳款：訂金、簽約金、開工款、工程期款合計為自備款比例，依工程進度收
+  if(!d.delivered&&d.sold){const due=d.sold*unitP(d)*(+d.down)*(.4+.6*devProg(d)/100);if(due>d.col){const x=due-d.col;d.col=due;if(d.guar==='peer'){S.cash+=x;d.rel+=x}}
+    if(d.guar==='trust'){const r=d.col*devProg(d)/100;if(r>d.rel){S.cash+=r-d.rel;d.rel=r}}}
+  if(d.phase==='usep'&&S.t>=d.until)devDeliver(d);
+})}
+function devRepay(d,x){const a=Math.min(d.loanB,x);d.loanB-=a;const b=Math.min(d.loanL,x-a);d.loanL-=b;S.cash-=a+b}
+function devRecog(d,units,rev){const c=d.inv*units/Math.max(1,d.n-(d.cogsU||0));d.inv-=c;d.cogsU=(d.cogsU||0)+units;d.rev+=rev;d.cogs+=c;S.yrPL=(S.yrPL||0)+rev-c}
+function devBuilt(p){const d=(S.devs||[]).find(z=>z.id===p.dev);if(!d)return;d.built=true;d.bc=p.spent+p.extra;d.inv+=d.bc;d.q=Math.round(p.q);d.phase='usep';d.until=S.t+R(30,60);
+  if(!d.salesOn){d.salesOn=true;const m=d.M*.3;S.cash-=m;d.inv+=m;d.mPaid+=m}
+  if(d.guar==='trust'&&d.col>d.rel){S.cash+=d.col-d.rel;d.rel=d.col}}
+function devDeliver(d){const u=unitP(d),rest=d.sold*u-d.col;S.cash+=rest;S.flowIn=(S.flowIn||0)+rest;d.delivered=true;d.phase=d.sold>=d.n?'done':'stock';
+  const m=Math.max(0,d.M-d.mPaid);S.cash-=m;d.inv+=m;d.mPaid+=m;devRecog(d,d.sold,d.sold*u);
+  const stockLoan=Math.round(.4*(d.n-d.sold)*u),pay=Math.max(0,d.loanL+d.loanB-stockLoan);devRepay(d,pay);d.loanL+=d.loanB;d.loanB=0;
+  log(`「${d.nm}」交屋，收到尾款 ${W(rest)}；已售 ${d.sold}/${d.n} 戶。`);
+  if(d.phase==='done')devDone(d);else modal('🔑 交屋了',`<p>「${esc(d.nm)}」拿到使用執照，${d.sold} 戶交屋，收到尾款 ${W(rest)}。</p><p>還有 <b>${d.n-d.sold} 戶</b>沒賣完，轉為餘屋繼續賣。餘屋貸款最多四成（${W(stockLoan)}），超過的部分已經還給銀行。</p>`)}
+function devDone(d){d.phase='done';if(d.loanL+d.loanB>0)devRepay(d,d.loanL+d.loanB);const pl=d.rev-d.cogs;S.devHist=(S.devHist||[]);S.devHist.unshift({n:d.nm,rev:d.rev,pl,yrs:(S.t-d.t0)/360});
+  log(`「${d.nm}」全部售完，營收 ${W(d.rev)}，損益 ${W(pl)}。`);fxParty(true);
+  modal('🏘️ 建案完銷',`<h3>${esc(d.nm)}</h3><div class="kv"><span>類型</span><span>${d.k==='jv'?`合建（建商分 ${pc(d.share)}）`:'自購土地'}・${PROD[d.prod].n}</span><span>銷售總額</span><span>${W(d.rev)}</span><span>總成本（含土地、營建、規劃銷售、利息）</span><span>${W(d.cogs)}</span><span><b>損益</b></span><span class="${pl>=0?'pos':'neg'}"><b>${W(pl)}</b>（${(pl/Math.max(1,d.cogs)*100).toFixed(1)}%）</span><span>從${d.k==='jv'?'簽約':'買地'}到完銷</span><span>${((S.t-d.t0)/360).toFixed(1)} 年</span></div>`);
+  S.devs=S.devs.filter(z=>z!==d)}
+function devComplete(p,note){const q=Math.max(0,Math.min(100,Math.round(p.q))),rep0=S.rep;clampRep(q>=85?2:q>=70?.5:q>=55?-1:-4);
+  {const l0=townLv();S.done++;S.total+=p.price;const l1=townLv();if(l1>l0)log(`小鎮長成了「${TOWN[l1][1]}」。`)}
+  S.comp=(S.comp||[]).filter(c=>S.t-c.t<1800);S.comp.push({t:S.t,price:p.price,q,late:0,pub:false});
+  S.warr.push({id:p.id,name:p.name,price:p.price,q,until:S.t+120,sub:false,own:'dev',hit:false});
+  S.jobs=S.jobs.filter(x=>x.id!==p.id);if(S.bossAt===p.id)S.bossAt=null;devBuilt(p);const d=(S.devs||[]).find(z=>z.id===p.dev);
+  const up=gainXp(q>=85?2:1)?'<p class="pos">累積了經驗，獲得 1 點專長點數。</p>':'';fxParty(false);
+  log(`自建案「${p.name}」完工，營建成本 ${W(p.spent+p.extra)}。`);
+  modal('🏘️ 自建案完工',`<h3>${esc(p.name)}</h3>${note?`<p>${note}</p>`:''}<div class="kv"><span>營建成本</span><span>${W(p.spent+p.extra)}</span><span>品質</span><span>${q} 分</span><span>信譽變化</span><span>${(Math.round((S.rep-rep0)*10)/10)}</span>${d?`<span>已售</span><span>${d.sold} / ${d.n} 戶</span>`:''}</div><p class="sub">接著申請使用執照，約 1～2 個月後交屋、收尾款，建案的營收在交屋時才認列。</p>${up}`)}
+const devNet=()=>(S.devs||[]).reduce((a,d)=>a+d.inv+(d.col-d.rel)-d.loanL-d.loanB-(d.delivered?0:d.col),0);
+const devLoans=()=>(S.devs||[]).reduce((a,d)=>a+d.loanL+d.loanB,0);
+function devMonth(){let it=0;(S.devs||[]).forEach(d=>{const i=Math.round((d.loanL+d.loanB)*d.rate/12);if(!i)return;it+=i;S.cash-=i;if(d.delivered)S.yrPL=(S.yrPL||0)-i;else d.inv+=i});return it}
+const PH={design:'規劃設計、送建照',ready:'建照已核發，等開工',build:'施工中',usep:'申請使用執照',stock:'餘屋銷售中'};
+function vDevProj(d){const u=unitP(d),j=devJob(d),pg=devProg(d),des=d.phase==='design',seg2=(k,opts)=>`<div class="seg">${opts.map(([v,n])=>btn('devOpt',n,{arg:d.id+','+k+','+v,o:d[k]!==v,dis:!(des||k==='pr')&&d[k]!==v})).join('')}</div>`;
+  return `<div class="card"><div class="row"><h3>🏘️ ${esc(d.nm)}</h3><span class="chip">${RG[d.rg].n}</span><span class="chip">${d.k==='jv'?'合建 '+pc(d.share):'自購土地'}</span><span class="chip">${PROD[d.prod].n}</span></div>
+  <div class="kv"><span>階段</span><span>${PH[d.phase]}${d.phase==='design'?`（約 ${Math.max(0,Math.ceil(d.permitT-S.t))} 天後建照）`:d.phase==='build'&&j?`（${j.prog.toFixed(0)}%）`:''}</span><span>銷售</span><span>${d.salesOn?`${d.sold} / ${d.n} 戶，每戶 ${W(u)}`:`還沒開賣（${d.sale==='pre'?'建照後預售':'完工後才賣'}），共 ${d.n} 戶`}</span>${d.col&&!d.delivered?`<span>買方已繳</span><span>${W(d.col)}${d.guar==='trust'&&d.col>d.rel?`（信託帳戶還有 ${W(d.col-d.rel)}，依工程進度撥出）`:''}</span>`:''}<span>已投入成本</span><span>${W(d.inv+(j?j.spent+j.extra:0))}</span><span>融資餘額</span><span>${W(d.loanL+d.loanB)}${d.recalls?`（利率加碼 ${d.recalls} 次）`:''}</span>${d.rev?`<span>已認列營收</span><span>${W(d.rev)}</span>`:''}</div>
+  ${des?`<span class="sub">銷售方式（建照下來前可以改）</span>${seg2('sale',[['pre','預售'],['post','先建後售（單價 +7%）']])}${d.sale==='pre'?`<span class="sub">履約擔保</span>${seg2('guar',[['trust','不動產開發信託'],['peer','同業連帶擔保']])}<span class="sub">買方自備款（訂金＋簽約金＋開工款＋工程期款）</span>${seg2('down',Object.entries(DOWN).map(([k,v])=>[k,v[1]]))}`:''}`:''}
+  ${d.phase!=='done'&&d.sold<d.n?`<span class="sub">開價</span>${seg2('pr',['-.05','0','.05'].map(k=>[k,PRICE[k][1]]))}`:''}
+  ${tip('dv'+d.id,'這些選項的取捨',`<b>預售</b>：建照下來就開賣，施工期間買方繳自備款；<b>先建後售</b>：完工才賣，單價高 7%，但前面全靠自己和銀行的錢。<b>開發信託</b>：買方的錢進信託帳戶，依工程進度撥給你；<b>同業連帶擔保</b>：錢可以馬上用，但要找同業互保。<b>自備款</b>越低越好賣，施工期間收到的錢也越少，其餘交屋時付。開價低於行情好賣、高於行情難賣。`)}
+  ${d.phase==='ready'?`<div class="row">${btn('devStart',`開工<small>交給自家營造，內部合約約 ${W(Math.round(d.C/.92/1e4)*1e4)}</small>`,{dis:S.jobs.length>=S.crews})}</div>`:''}${j?btn('goJob','到工地看施工',{arg:j.id,o:1}):''}</div>`}
+function vLand(L){const open=S.lopen==L.id,R0=(S.devR??15)/100,c=landCalc(L,R0),g=RG[L.rg],busy=(S.devs||[]).filter(d=>d.phase!=='done').length>=devMax();
+  if(!open)return btn('lopen',`<span class="jr"><b>${L.k==='jv'?'🤝':'🟫'} ${esc(L.nm)}</b><span>${g.n}・${L.k==='jv'?`建商分 ${pc(L.jv[0])}～${pc(L.jv[2])}`:`開價 ${W(L.ask)}`}・總銷約 ${W(L.St)}</span></span>`,{arg:L.id,o:1});
+  const rg=(v,e)=>`${W(v*(1-e))} ～ ${W(v*(1+e))}`,prodSeg=`<div class="seg">${Object.entries(PROD).map(([k,p])=>btn('landSet',p.n,{arg:L.id+',prod,'+k,o:L.prod!==k})).join('')}</div><span class="sub">${PROD[L.prod].d}</span>`;
+  const head=`<div class="card">${btn('lopen','▾ 收合',{arg:L.id,o:1})}<div class="row"><h3>${L.k==='jv'?'🤝':'🟫'} ${esc(L.nm)}</h3><span class="chip">${g.n}</span><span class="chip">${L.k==='jv'?'地主找合建':'地主賣地'}</span></div><span class="sub">名單約 ${Math.max(0,Math.ceil(L.until-S.t))} 天後過期。</span><span class="sub">產品定位</span>${prodSeg}`;
+  const est=`<div class="kv"><span>預估總銷 S${L.k==='jv'?'（整棟）':''}</span><span>${rg(c.S0,c.e)}</span><span>營建成本 C</span><span>${rg(c.C,c.e*.6)}</span><span>規劃、銷售、管理 M</span><span>${W(c.M)}</span><span>從${L.k==='jv'?'簽約':'買地'}到交屋</span><span>約 ${c.yrs.toFixed(1)} 年</span><span>資本利息綜合利率 i</span><span>${(c.i*100).toFixed(1)}%</span></div>`;
+  const scoutB=btn('landScout',L.seen?'已做市場調查':'市場調查（1 點）<small>估計誤差減半</small>',{arg:L.id,o:1,dis:L.seen||S.ap<1});
+  if(L.k==='jv')return head+est+`<span class="sub">建商分得的比例越高，地主越不容易答應（公關、議價專長有幫助）。</span><div class="stack">${L.jv.map((b,k)=>btn('landJV',`建商分 ${pc(b)}<small>預估利潤率約 ${(jvImp(L,b)*100).toFixed(0)}%・談成機會約 ${Math.round(Math.min(.95,[.92,.6,.3][k]+.04*lv('pr')+.03*lv('bargain'))*100)}%</small>`,{arg:L.id+','+k,o:1,dis:busy||S.ap<1||S.cash<c.M*.3})).join('')}</div><div class="row">${scoutB}${btn('landPass','不談',{arg:L.id,o:1})}</div>${busy?`<span class="sub">同時能進行的建案最多 ${devMax()} 個。</span>`:''}</div>`;
+  const ok=c.V>=L.ask;
+  return head+est+`<span class="sub">你的期望利潤率 R（參考：${c.yrs.toFixed(1)} 年約 ${rRef(c.yrs)}%）</span><div class="row">${btn('landSet','−',{arg:L.id+',R,-1',o:1})}<b style="font-size:18px">${Math.round(R0*100)}%</b>${btn('landSet','＋',{arg:L.id+',R,1',o:1})}</div>
+  <div class="kv"><span>最高可出地價 V</span><span class="${ok?'pos':'neg'}"><b>${W(c.V)}</b></span><span>地主開價</span><span>${W(L.ask)}</span><span>照開價買，利潤率約</span><span class="${c.rImp*100>=rRef(c.yrs)?'pos':'neg'}">${(c.rImp*100).toFixed(1)}%</span></div>
+  ${tip('lda'+L.id,'土地開發分析法',`V＝S÷(1＋R)÷(1＋i)－(C＋M)。S 是建案總銷、R 是你要的利潤率、i 是資本利息綜合利率、C 是營建成本、M 是規劃設計、廣告銷售、管理與稅捐。依據：不動產估價技術規則（土地開發分析）。利潤率參考：興建期 1 年約 8%、2 年約 15%、3 年約 20%。`)}
+  <span class="sub">${ok?'開價在你的最高可出地價以內。':'開價超過你的最高可出地價：照你的利潤率，這塊地買了不划算。'}</span>
+  <div class="stack">${btn('landBuy',`照開價買下<small>先付 ${W(L.ask*.6+c.M*.3)}（地價六成＋設計費）</small>`,{arg:L.id,dis:busy||S.cash<L.ask*.6+c.M*.3})}</div><div class="row">${btn('landNego',L.nego?'已議過價':'議價（1 點）',{arg:L.id,o:1,dis:L.nego||S.ap<1})}${scoutB}${btn('landPass','不買',{arg:L.id,o:1})}</div>${busy?`<span class="sub">同時能進行的建案最多 ${devMax()} 個。</span>`:''}</div>`}
+function vDev(){if(!S.devCo)return `<div class="card"><h2>🏗️ 建設子公司</h2>${say('mei','老闆，乙等了，要不要自己蓋房子來賣？工程款賺的是一成，蓋房子賣賺得多，但錢會卡兩三年，賣不掉就套牢。')}<ul class="cl"><li>設立建設子公司：資本額 2,000 萬由公司出資、開辦費 ${W(DEV_SETUP)}、1 點行動力。</li><li>每季會有一兩筆土地案源：<b>地主賣地</b>或<b>地主找合建</b>。</li><li>房子交給自家營造蓋，一樣受單案承攬上限 ${W(jobLimit())} 與承攬總額限制。</li><li>建案在<b>交屋時</b>才認列營收，年度獲利會大起大落。</li></ul>${btn('devSetup',`設立建設子公司<small>${S.cash<DEV_CAP?`現金要有 ${W(DEV_CAP)} 才能出資`:'1 點行動力'}</small>`,{dis:S.cash<DEV_CAP||S.ap<1})}</div>`;
+  const ds=(S.devs||[]).filter(d=>d.phase!=='done'),h=S.devHist||[];
+  return `<div class="card"><h2>🏗️ ${esc(S.brand||'')}建設</h2><span class="sub">進行中 ${ds.length} / ${devMax()} 個建案；土地名單 <span>${Math.max(0,Math.ceil((S.landNext||0)-S.t))}</span> 天後更新。</span>${h.length?`<div class="kv">${h.slice(0,3).map(x=>`<span>${esc(x.n)}</span><span class="${x.pl>=0?'pos':'neg'}">${W(x.pl)}（${x.yrs.toFixed(1)} 年）</span>`).join('')}</div>`:''}</div>`+ds.map(vDevProj).join('')+`<div class="card"><h2>土地案源</h2>${(S.lands||[]).length?'':'<p class="sub">這一季沒有土地案源。</p>'}</div>`+(S.lands||[]).map(vLand).join('')}
+
 const ACT={
  ltab:x=>{S.ltab=x;window.scrollTo(0,0)},
+ devSetup,landSet,landScout,landNego,landPass,landBuy,landJV,devOpt,devStart,lopen:x=>{S.lopen=S.lopen==x?null:+x},mtab:x=>{S.mtab=x;window.scrollTo(0,0)},
  tab:x=>{if(/^life:/.test(x)){S.ltab=x.slice(5);x='life'}tab=x;ioMsg='';resetArm=false;S.modals=S.modals.filter(m=>m.title!=='🚑 財務急診');window.scrollTo(0,0)},
  er:()=>modal('🚑 財務急診',vER()),
  pol:x=>{const [k,v]=x.split(',');S.pol=Object.assign({},pol(),{[k]:k==='mode'?v:(v==='true'||v==='false')?v==='true':+v});autoRun()},
