@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.23.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.23.1';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1355,12 +1355,20 @@ function offReport(real,days,c0,in0,d0,pg0){const inc=(S.flowIn||0)-in0,dc=S.cas
   <div class="dts">${tile('📥','入帳',W(inc),'pos')}${tile('💸','支出',W(Math.max(0,out)))}${tile('💰','現金變化',(dc>=0?'+':'')+W(dc),dc>=0?'pos':'neg')}${tile('🎉','完工',done+' 件')}</div>
   ${(()=>{const ps=S.jobs.filter(p=>pg0[p.id]!=null),d=ps.length?Math.round(ps.reduce((a,p)=>a+p.prog-pg0[p.id],0)/ps.length):0;return `<div class="dts">${tile('🏗️','工程平均進度','+'+d+'%')}${tile('🤖','主管代辦',auto.length+' 件')}${tile('❗','要你決定',it.length+' 件',it.length?'neg':'')}${tile('🏠','工地',S.jobs.length+' 個')}</div>`})()}
   ${it.length?`<b>待你決定</b><ul class="cl">${it.slice(0,3).map(x=>`<li>${esc(x.t)}<span class="sub">　${esc(x.s)}</span></li>`).join('')}${it.length>3?`<li class="sub">……還有 ${it.length-3} 件</li>`:''}</ul>`:'<p class="pos">沒有待辦，一切順利。</p>'}<p class="sub">離開期間最多累計 48 小時。</p>`);S.autoBuf=[]}
+// ===== 存檔保護（§62）：iPhone Safari 7 天沒開會清掉網站資料；提醒加入主畫面、定期下載存檔 =====
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>{try{return !!(navigator.standalone||window.matchMedia('(display-mode: standalone)').matches)}catch(e){return false}};
+const DAYMS=864e5;
+function vSaveGuard(){if(isStoreBuild()||S.phase!=='play'||(S.done||0)<1)return '';const now=Date.now();let h='';
+  if(isIOS()&&!isStandalone()&&now>=(M.a2hsT||0))h+=`<div class="alert">${say('mei','老闆，iPhone 的 Safari 只要 7 天沒打開，就可能把遊戲進度清掉。按下方「分享」→「加入主畫面」，從主畫面開就不會被清。')}<div class="row">${btn('a2hsOk','知道了',{o:1})}</div></div>`;
+  if(M.bkT==null)M.bkT=now;if(now-M.bkT>=5*DAYMS&&now>=(M.bkSnooze||0))h+=`<div class="alert">${say('mei',`已經 ${Math.floor((now-M.bkT)/DAYMS)} 天沒有下載存檔了。下載一份存起來（可以直接傳到 LINE），換手機或資料被清都還救得回來。`)}<div class="row">${btn('saveFile','📤 下載存檔')}${btn('bkLater','晚點再說',{o:1})}</div></div>`;
+  return h}
 function vHome(){
   const it=inboxItems();
   const fj=S.done<1&&S.jobs.find(p=>(p.phase||'work')==='work'&&!p.wait),fe=fj&&estPL(fj),first=fj?`<div class="card"><h3>${jobIcon(fj)} ${esc(fj.name)}</h3>${say('kun','工班已經進場了，老闆。')}<div class="mbar"><i style="width:${fj.prog.toFixed(0)}%"></i></div><div class="kv"><span>工程進度</span><span>${fj.prog.toFixed(0)}%</span><span>預估獲利</span><span>${W(fe.pf)}</span><span>預計完工</span><span>約 ${Math.ceil(fe.eta)} 天後</span></div><span class="sub">💡 現在可以巡工地，也可以先離開——關掉遊戲後阿坤師會繼續施工，只是比較慢。</span></div>`:'';
   if(fj)it.sort((a,b)=>(a.k==='sp')-(b.k==='sp'));
   const f=it[0];
-  return `${vTown(it)}${first}${S.grace!=null?`<div class="alert bad"><b>現金不足。</b>再 <span data-live="grace"></span> 天沒補到零以上就會跳票破產。到「財務」借款。</div>`:''}
+  return `${vTown(it)}${first}${vSaveGuard()}${S.grace!=null?`<div class="alert bad"><b>現金不足。</b>再 <span data-live="grace"></span> 天沒補到零以上就會跳票破產。到「財務」借款。</div>`:''}
   <div class="card" id="todo"><div class="row"><h2>${it.length?'❗ 要你決定':'☕ 一切順利'}</h2><span class="sub">${it.length?`第 1 件，共 ${it.length} 件`:''}</span></div>
   ${it.length?`<div class="segs">${it.map((x,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
   <div class="inbox"><div class="row"><span class="sub">${esc(f.s)}</span><span class="chip w">待批示</span></div><h3>${esc(f.t)}</h3>${f.body}${it.length>1?btn('later','稍後再處理',{arg:f.k,o:1}):''}</div>
@@ -1965,7 +1973,8 @@ const ACT={
  reset:()=>{if(!resetArm){resetArm=true;return}resetArm=false;M={lives:[],pts:0,perks:[],life:1};newRun(false);tab='home'},
  export:()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify({M,S}))));const io=document.getElementById('io');io.value=code;ioMsg='存檔碼已產生，請全選複製後保存。';try{navigator.clipboard.writeText(code).then(()=>{ioMsg='存檔碼已複製到剪貼簿。';dirty=true},()=>{})}catch(e){}},
  import:()=>{try{const d=parseSave(document.getElementById('io').value);applySave(d);document.getElementById('io').value='';ioMsg='讀取成功。'}catch(e){ioMsg='存檔碼讀不出來，請確認有完整貼上。'}},
- saveFile:()=>{const dt=new Date(),n=`zhumeng-save-${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}.json`,txt=saveBlob();
+ a2hsOk:()=>{M.a2hsT=Date.now()+7*DAYMS;save()},bkLater:()=>{M.bkSnooze=Date.now()+2*DAYMS;save()},
+ saveFile:()=>{M.bkT=Date.now();const dt=new Date(),n=`zhumeng-save-${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}.json`,txt=saveBlob();
   if(window.Capacitor){ACT.export();ioMsg='App 版暫時不能下載檔案，已改為產生存檔碼並複製，請貼到 LINE 或記事本保存。';return}
   const f=new File([txt],n,{type:'application/json'});
   if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'築夢人生存檔'}).then(()=>{ioMsg='已分享存檔檔案。';dirty=true;render()}).catch(()=>{});return}
