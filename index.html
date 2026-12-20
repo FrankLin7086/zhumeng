@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.19.4';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.19.5';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -702,13 +702,18 @@ function needCash(j,est){
 }
 const rel=n=>S.rel[n]??50, relAdd=(n,d)=>{if(d>0)d*=1+.15*lv('net');S.rel[n]=Math.max(0,Math.min(100,rel(n)+d))}, relName=v=>v>=70?'老交情':v>=55?'熟':v>=40?'普通':'生疏';
 function forecast(){
-  const H=30,d=new Array(H+1).fill(0),at=(x,v)=>{const k=Math.ceil(x-S.t);if(k>=0&&k<=H)d[Math.max(0,k)]+=v};
+  const H=30,d=new Array(H+1).fill(0);let inc={recv:0,bill:0},out=0;const at=(x,v,kind)=>{const k=Math.max(0,Math.ceil(x-S.t));if(k<=H){d[k]+=v;if(v>0)inc[kind||'recv']+=v;else out-=v}};
   S.recv.forEach(r=>at(r.term&&!r.chk?r.due+r.term:r.due,r.amt));
+  // 還沒送件的請款：假設現在送件
+  (S.claims||[]).forEach(c=>at(S.t+(c.delay||0)+(c.term||0),c.amt,'bill'));
+  // 照目前施工速度，30 天內會做到的估驗點（含完工尾款，驗收約 7 天）
+  S.jobs.forEach(p=>{if((p.phase||'work')!=='work'||!p.pays)return;const eta=Math.max(1,etaDays(p)),rate=(100-p.prog)/eta;
+   p.pays.forEach(x=>{if(x.fired||!(x.at>0))return;const k=x.at>=100?eta+7:Math.max(0,(x.at-p.prog)/Math.max(rate,1e-6));at(S.t+k+(x.delay||0)+(x.chk?(p.term||0):0),Math.round(p.price*x.pct),'bill')})});
   for(let m=S.month+1;m*30-S.t<=H;m++)at(m*30,-(overhead()+S.loans.reduce((a,l)=>a+Math.round(l.amt*l.rate),0)));
   S.loans.forEach(l=>at(l.due,-l.amt));
-  S.jobs.forEach(p=>{if((p.phase||'work')!=='work')return;const per=(p.cost-(p.pre||0))/p.dur,rem=Math.ceil(p.dur*(100-p.prog)/100);for(let k=1;k<=Math.min(H,rem);k++)d[k]-=per});
+  S.jobs.forEach(p=>{if((p.phase||'work')!=='work')return;const per=(p.cost-(p.pre||0))/p.dur,rem=Math.ceil(p.dur*(100-p.prog)/100);for(let k=1;k<=Math.min(H,rem);k++){d[k]-=per;out+=per}});
   let c=S.cash,min=c,day=0;for(let k=0;k<=H;k++){c+=d[k];if(c<min){min=c;day=k}}
-  return {end:c,min,day};
+  return {end:c,min,day,inRecv:inc.recv,inBill:inc.bill,out};
 }
 function scout(id,kind){
   const j=S.mkt.find(x=>x.id===id);if(!j||j.seen[kind]||!useAp(1))return;j.seen[kind]=true;
@@ -1503,7 +1508,7 @@ function vFin(){
   const opt=(kind,room,lim)=>{const ls=[1e5,3e5,1e6,3e6,1e7,3e7,1e8].filter(a=>a<=lim).slice(-3),r=Math.floor(room/1e4)*1e4;return ls.map(a=>btn('borrow',`借 ${W(a)}`,{arg:kind+','+a,o:1,dis:a>room})).join('')+(r>=1e5&&!ls.includes(r)&&r>Math.max(...ls.filter(a=>a<=room),0)?btn('borrow',`借滿 ${W(r)}`,{arg:kind+','+r,o:1}):'')};
   const fc=forecast(),rv=S.recv.filter(r=>!r.chk).sort((a,b)=>a.due-b.due),ck=S.recv.filter(r=>r.chk).sort((a,b)=>a.due-b.due);
   return `${S.claims.length?`<div class="card"><div class="row"><h2>可以請款</h2><span class="chip w">待送件</span></div><span class="sub">做到請款點的款項。送件之後對方才會開始審核付款。</span><div class="stack">${S.claims.map(c=>btn('claim',`送件：${esc(c.label)}<small>${W(c.amt)}${c.sub?`，審核約 ${c.delay} 天${c.term?`，之後開 ${c.term} 天票`:''}`:`，約 ${c.delay} 天入帳`}</small>`,{arg:c.id})).join('')}</div></div>`:''}
-  <div class="card"><h2>未來 30 天現金預估</h2><div class="kv"><span>30 天後</span><span class="${fc.end<0?'neg':''}">${W(fc.end)}</span><span>最低點</span><span class="${fc.min<0?'neg':''}">${W(fc.min)}${fc.day?`（約 ${fc.day} 天後）`:'（現在）'}</span></div><span class="sub">已算入審核中的款項、到期支票、施工支出、月底管銷與借款；還沒送件的請款和未發生的事件不算。${fc.min<0?'<b class="neg">照這樣會出現缺口，請提早安排。</b>':''}</span></div>
+  <div class="card"><h2>未來 30 天現金預估</h2><div class="kv"><span>30 天後</span><span class="${fc.end<0?'neg':''}">${W(fc.end)}</span><span>最低點</span><span class="${fc.min<0?'neg':''}">${W(fc.min)}${fc.day?`（約 ${fc.day} 天後）`:'（現在）'}</span><span>預計入帳</span><span>${W(fc.inRecv)}（審核中與支票）＋${W(fc.inBill)}（照進度會請到的估驗款）</span><span>預計支出</span><span>${W(fc.out)}（施工、管銷、利息與到期借款）</span></div><span class="sub">照目前施工速度推算：還沒送件的請款當作現在送出；進度做到估驗點的款項，加上審核天數與票期才算入帳。事件、趕工改變和新接的案子不算。${fc.min<0?'<b class="neg">照這樣會出現缺口，請提早安排。</b>':''}</span></div>
   <div class="card"><h2>現金與應收款</h2><div class="kv"><span>現金</span><span data-live="cash"></span>${rv.map(r=>`<span>${esc(r.label)}</span><span>${W(r.amt)}，${Math.max(0,Math.ceil(r.due-S.t))} 天後${r.term?'開票':'入帳'}</span>`).join('')}</div>${rv.length?'':'<span class="sub">沒有審核中的款項。</span>'}</div>
   ${ck.length?`<div class="card"><h2>手上的支票</h2><span class="sub">到期自動兌現。急用可以貼現，${repN()<35?'但信譽要 35 以上銀行才收。':'要付貼現息。'}</span><div class="stack">${ck.map(r=>`<div class="row"><span style="flex:1">${esc(r.label)}<br><span class="sub">${W(r.amt)}，${Math.max(0,Math.ceil(r.due-S.t))} 天後到期</span></span>${btn('disc',`貼現<small>扣 ${W(discFee(r))}</small>`,{arg:r.id,o:1,dis:repN()<35})}</div>`).join('')}</div></div>`:''}
   <div class="card"><h2>銀行週轉金</h2><span class="sub">額度看信譽：${W(bl)}，已用 ${W(bu)}${guarUsed()?`（其中保證書 ${W(guarUsed())}）`:''}。月息 ${(br*100).toFixed(2)}%（年息約 ${(br*1200).toFixed(1)}%），每月付息，一年後還本。</span><div class="row">${opt('bank',bl-bu,bl)}</div></div>
