@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.19.3';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.19.4';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1052,6 +1052,8 @@ function limitModal(pr){modal('超過承攬造價限額',`<p>${tierName()}的單
 function addChain(p,id){(p.chain=p.chain||[]).push(id);while(p.ev.filter(e=>!e.done).length<p.chain.length)p.ev.push({at:Math.min(97,Math.max((p.prog||0)+3,RI(20,90))),done:false})}
 function award(pr){const jj=S.jobs[S.jobs.length-1];if(jj&&!easy()){if(jj.own==='pri'&&pr>=1e8&&Math.random()<(S.era&&S.era.id==='cool'?.5:.18))addChain(jj,'ownerbust');if(pr>=1e8&&Math.random()<.3)addChain(jj,pick(['bigacc','bigwall','bigflood']))}if(S._low){if(jj)addChain(jj,'squeeze');S._low=0}S.award=(S.award||[]).filter(a=>S.t-a.t<360);S.award.push({t:S.t,amt:pr})}
 function capModal(pr){modal('超過承攬總額上限',`<p>營造業的承攬總額不能超過申報淨值的 20 倍（營造業法第 23 條）。承攬總額是已簽約、還沒完工的工程，扣掉已經估驗計價的部分；工程做得越多、請款越多，額度就釋放越多。</p><div class="kv"><span>申報淨值</span><span>${W(declNet())}</span><span>上限（×20）</span><span>${W(capLimit())}</span><span>近一年已承攬</span><span>${W(yearUsed())}</span><span>這個案子</span><span>${W(pr)}</span></div><p class="sub">淨值每年 7 月申報一次，以當時帳上的淨值（現金＋應收款＋押在外面的保證金－借款）為準，遊戲中最低以登記資本額計。想要更大的額度，就要在申報前把錢收回來、把借款還掉；或等早先承攬的工程滿一年，額度就會回來。</p>`)}
+// 民間借款額度隨公司等級：工程行 80 萬、土木包工業 200 萬、丙等 500 萬、乙等 1,500 萬、甲等 3,000 萬
+const PRIV_CAP=[8e5,2e6,5e6,1.5e7,3e7],privLimit=()=>PRIV_CAP[S.tier||0];
 const privUsed=()=>S.loans.filter(l=>l.kind==='priv').reduce((a,l)=>a+l.amt,0);
 const bankLimit=()=>Math.max(0,Math.round((repRel()*12000*[1,2.5,5,8,12][S.tier||0]+declNet()*[0,0,1,1.5,2][S.tier||0])*(1+.1*lv('net'))*(S.cfo?1.15:1)*(S.mode==='easy'?1:(S.bankCut??1))/10000)*10000);
 const bankRate=()=>.0035*Math.max(.45,1-.12*lv('fin'))*(perk('bank')?.9:1);
@@ -1061,7 +1063,7 @@ function bankReview(){if((S.tier||0)<1||easy()){S.bankCut=1;S.repJan=S.rep;retur
   else if(old<1)log('銀行恢復原本的額度。')}
 function borrow(kind,amt){
   if(kind==='bank'){if(bankUsed()+amt>bankLimit())return;S.loans.push({id:S.nid++,kind,amt,rate:bankRate(),due:S.t+360});S.cash+=amt;log(`向銀行借週轉金 ${W(amt)}，一年後還本。`)}
-  else{if(privUsed()+amt>800000)return;const fee=Math.round(amt*.03);S.loans.push({id:S.nid++,kind,amt,rate:.0133,due:S.t+90});S.cash+=amt-fee;S.yrPL=(S.yrPL||0)-fee;log(`向民間借款 ${W(amt)}，先扣手續費 ${W(fee)}，三個月後還本。`)}
+  else{if(privUsed()+amt>privLimit())return;const fee=Math.round(amt*.03);S.loans.push({id:S.nid++,kind,amt,rate:.0133,due:S.t+90});S.cash+=amt-fee;S.yrPL=(S.yrPL||0)-fee;log(`向民間借款 ${W(amt)}，先扣手續費 ${W(fee)}，三個月後還本。`)}
   dirty=true;
 }
 function repay(id){const l=S.loans.find(x=>x.id===id);if(!l||S.cash<l.amt)return;S.cash-=l.amt;if(l.kind==='boss')S.purse=(S.purse||0)+l.amt;S.loans=S.loans.filter(x=>x.id!==id);log(`提前還款 ${W(l.amt)}。`)}
@@ -1498,14 +1500,14 @@ function ffBar(){return `<div class="row">${btn('ff','到下一件事',{arg:30})
 function vHist(){return S.hist.length?`<div class="card"><h2>完工紀錄</h2><div class="kv">${S.hist.slice(0,tipOpen==='hist'?20:3).map(h=>`<span>${esc(h.n)}</span><span class="${h.profit>=0?'pos':'neg'}">${W(h.profit)}（${(h.profit/h.price*100).toFixed(0)}%）</span>`).join('')}</div>${S.hist.length>3?`<button class="q" data-a="tip" data-x="hist">${tipOpen==='hist'?'▾ 只看最近 3 件':`？ 看全部 ${S.hist.length} 件`}</button>`:''}</div>`:''}
 function vFin(){
   const bl=bankLimit(),bu=bankUsed(),pu=privUsed(),br=bankRate();
-  const opt=(kind,room)=>[100000,300000].map(a=>btn('borrow',`借 ${W(a)}`,{arg:kind+','+a,o:1,dis:a>room})).join('');
+  const opt=(kind,room,lim)=>{const ls=[1e5,3e5,1e6,3e6,1e7,3e7,1e8].filter(a=>a<=lim).slice(-3),r=Math.floor(room/1e4)*1e4;return ls.map(a=>btn('borrow',`借 ${W(a)}`,{arg:kind+','+a,o:1,dis:a>room})).join('')+(r>=1e5&&!ls.includes(r)&&r>Math.max(...ls.filter(a=>a<=room),0)?btn('borrow',`借滿 ${W(r)}`,{arg:kind+','+r,o:1}):'')};
   const fc=forecast(),rv=S.recv.filter(r=>!r.chk).sort((a,b)=>a.due-b.due),ck=S.recv.filter(r=>r.chk).sort((a,b)=>a.due-b.due);
   return `${S.claims.length?`<div class="card"><div class="row"><h2>可以請款</h2><span class="chip w">待送件</span></div><span class="sub">做到請款點的款項。送件之後對方才會開始審核付款。</span><div class="stack">${S.claims.map(c=>btn('claim',`送件：${esc(c.label)}<small>${W(c.amt)}${c.sub?`，審核約 ${c.delay} 天${c.term?`，之後開 ${c.term} 天票`:''}`:`，約 ${c.delay} 天入帳`}</small>`,{arg:c.id})).join('')}</div></div>`:''}
   <div class="card"><h2>未來 30 天現金預估</h2><div class="kv"><span>30 天後</span><span class="${fc.end<0?'neg':''}">${W(fc.end)}</span><span>最低點</span><span class="${fc.min<0?'neg':''}">${W(fc.min)}${fc.day?`（約 ${fc.day} 天後）`:'（現在）'}</span></div><span class="sub">已算入審核中的款項、到期支票、施工支出、月底管銷與借款；還沒送件的請款和未發生的事件不算。${fc.min<0?'<b class="neg">照這樣會出現缺口，請提早安排。</b>':''}</span></div>
   <div class="card"><h2>現金與應收款</h2><div class="kv"><span>現金</span><span data-live="cash"></span>${rv.map(r=>`<span>${esc(r.label)}</span><span>${W(r.amt)}，${Math.max(0,Math.ceil(r.due-S.t))} 天後${r.term?'開票':'入帳'}</span>`).join('')}</div>${rv.length?'':'<span class="sub">沒有審核中的款項。</span>'}</div>
   ${ck.length?`<div class="card"><h2>手上的支票</h2><span class="sub">到期自動兌現。急用可以貼現，${repN()<35?'但信譽要 35 以上銀行才收。':'要付貼現息。'}</span><div class="stack">${ck.map(r=>`<div class="row"><span style="flex:1">${esc(r.label)}<br><span class="sub">${W(r.amt)}，${Math.max(0,Math.ceil(r.due-S.t))} 天後到期</span></span>${btn('disc',`貼現<small>扣 ${W(discFee(r))}</small>`,{arg:r.id,o:1,dis:repN()<35})}</div>`).join('')}</div></div>`:''}
-  <div class="card"><h2>銀行週轉金</h2><span class="sub">額度看信譽：${W(bl)}，已用 ${W(bu)}${guarUsed()?`（其中保證書 ${W(guarUsed())}）`:''}。月息 ${(br*100).toFixed(2)}%（年息約 ${(br*1200).toFixed(1)}%），每月付息，一年後還本。</span><div class="row">${opt('bank',bl-bu)}</div></div>
-  <div class="card"><h2>民間借款</h2><span class="sub">額度 80 萬，已用 ${W(pu)}。年息 16%（法定上限），先扣 3% 手續費，三個月後就要還本。救急用，別當常態。</span><div class="row">${opt('priv',800000-pu)}</div></div>
+  <div class="card"><h2>銀行週轉金</h2><span class="sub">額度看信譽：${W(bl)}，已用 ${W(bu)}${guarUsed()?`（其中保證書 ${W(guarUsed())}）`:''}。月息 ${(br*100).toFixed(2)}%（年息約 ${(br*1200).toFixed(1)}%），每月付息，一年後還本。</span><div class="row">${opt('bank',bl-bu,bl)}</div></div>
+  <div class="card"><h2>民間借款</h2><span class="sub">額度 ${W(privLimit())}（依公司等級），已用 ${W(pu)}。年息 16%（法定上限），先扣 3% 手續費，三個月後就要還本。救急用，別當常態；升等條件要求沒有民間借款。</span><div class="row">${opt('priv',privLimit()-pu,privLimit())}</div></div>
   <div class="card"><h2>借款明細</h2>${S.loans.length?S.loans.map(l=>`<div class="row"><span>${l.kind==='bank'?'銀行':l.kind==='boss'?'老闆借款':'民間'} ${W(l.amt)}，${l.kind==='boss'?'不計息、不設期限':Math.max(0,Math.ceil(l.due-S.t))+' 天後到期'}</span>${btn('repay','提前還款',{arg:l.id,o:1,dis:S.cash<l.amt})}</div>`).join(''):'<span class="sub">沒有借款。</span>'}</div>`;
 }
 const effL=r=>r<=3?r:3+(r-3)/2,p1=x=>Math.round(x*10)/10;
