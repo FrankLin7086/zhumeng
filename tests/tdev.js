@@ -43,4 +43,4 @@ const J2=S.devs.find(x=>x.k==='jv');chk(J2&&J2.share===.35&&J2.loanL===0,'合建
 // 18 個月未動工
 L=E('genLand()');L.k='buy';L.ask=Math.round(L.St*.3);delete L.jv;S.lands=[L];S.tier=4;S.capital=1e8;A.landBuy(String(L.id));ok();const D3=S.devs.find(x=>x.k==='buy');const lo=D3.loanL;
 g.advance(560);ok();chk(D3.recalls===1&&D3.loanL<lo&&D3.rate>.03,'買地 18 個月沒動工：收回一成本金、利率加碼');
-console.log(fail?`== ${fail} 項失敗`:'== 全部通過');process.exit(fail?1:0);
+console.log(fail?`== ${fail} 項失敗`:'== 全部通過 errs 0');process.exit(fail?1:0);
