@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.20.1';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.20.2';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -619,11 +619,12 @@ function eraTick(){if((S.done||0)<6)return;if(S.eraNext==null)S.eraNext=S.t+R(20
   if(!S.era&&S.t>=S.eraNext){const ids=Object.keys(ERAS).filter(k=>k!==S.eraLast&&((S.tier||0)>=1||!/budget/.test(k)));const id=pick(ids);S.era={id,until:S.t+R(300,420)};S.eraLast=id;S.eraNext=S.era.until+R(240,420);const e=ERAS[id];S.mktNext=Math.min(S.mktNext,S.t+1);let hit='';if(id==='steel'){let tot=0;for(const p of S.jobs){if(p.mat==='bulk'||(p.phase||'work')==='accept')continue;const r=p.tk?.07:p.own==='pub'?.025:.045,add=Math.round(p.cost*r*(1-(p.prog||0)/100));p.cost+=add;tot+=add}if(tot>0){hit=`<p class="neg">施工中的工地，還沒買的材料也漲了：剩餘成本共增加約 ${W(tot)}。</p><p class="sub">一次買足材料的工地不受影響；公共工程有物價調整款，只漲一半左右；統包是長約固定總價，漲最多。</p>`;log(`建材大漲，在建工程成本增加約 ${W(tot)}。`)}}
     modal(e[0],`${say('li',e[1])}${hit}<p class="sub">影響大約持續一年。接案分頁會標示目前的大環境。</p>`);log(`大環境改變：${e[0]}。`)}}
 const eraChip=()=>{const e=eraNow();return e?`<div class="alert" style="background:#eef3ff"><b>${e[0]}</b><br><span class="sub">${e[1]}（約剩 ${Math.max(1,Math.ceil((S.era.until-S.t)/30))} 個月）</span></div>`:''};
-function genJob(){
+function genJob(low){
   let keys=Object.keys(TYPES).filter(k=>(!TYPES[k].rep||repN()>=TYPES[k].rep)&&(TYPES[k].tier||0)<=(S.tier||0));
   if((S.tier||0)>=1){const pub=keys.filter(k=>TYPES[k].own==='pub');keys=Math.random()<.5?pub:keys.filter(k=>TYPES[k].own!=='pub')}
-  if((S.tier||0)>=3)keys=keys.filter(k=>(TYPES[k].tier||0)>=(S.tier||0)-1);
-  if((S.tier||0)>=2&&Math.random()<.6){const hi=keys.filter(k=>TYPES[k].tier===(S.tier||0));if(hi.length)keys=hi}
+  // 乙等起只出現本等級規模的案子（乙等約 2,800 萬～9,000 萬）；本等級的案子都接不了時才放前一級的案子
+  if((S.tier||0)>=3)keys=keys.filter(k=>low==='prev'?(TYPES[k].tier||0)===(S.tier||0)-1:(TYPES[k].tier||0)===(S.tier||0)||(low&&(TYPES[k].tier||0)===(S.tier||0)-1));
+  if(!low&&(S.tier||0)===2&&Math.random()<.6){const hi=keys.filter(k=>TYPES[k].tier===(S.tier||0));if(hi.length)keys=hi}
   if(keys.includes('deco_hi')&&Math.random()<.6)keys=keys.filter(k=>k!=='deco_hi');
   const ty=pick(keys),T=TYPES[ty];
   const ef=eraFx(T.own),price=Math.round(RI(T.amt[0],T.amt[1])*10000*((T.tier||0)>=4?Math.max(1,Math.min(3,capitalNow()/5e8)):1)/1e4)*1e4,dur=Math.round(RI(T.dur[0],T.dur[1])*ef.dur),m=Math.max(3,R(T.m[0],T.m[1])+ef.m);
@@ -649,10 +650,12 @@ function genJob(){
 }
 const jobFits=j=>{const pr=j.tk?j.price*.95:j.price;return pr<=jobLimit()&&((S.tier||0)<1||canTake(pr))};
 // 新案源：名稱不和案源、施工中的工程重複
-function newJob(){const names=new Set([...S.mkt,...S.jobs].map(x=>x.name));let j;for(let k=0;k<12;k++){j=genJob();if(!names.has(j.name))break}return j}
+function newJob(low){const names=new Set([...S.mkt,...S.jobs].map(x=>x.name));let j;for(let k=0;k<12;k++){j=genJob(low);if(!names.has(j.name))break}return j}
 function refreshMarket(){S.mkt=[];for(let i=0;i<4+Math.min(2,Math.floor(lv('biz')/2));i++)S.mkt.push(newJob());
+  // 剛升乙、甲等的第一年，還會有一件前一級規模的案子銜接
+  if((S.tier||0)>=3&&S.t-(S.regT??-1e9)<360)S.mkt[S.mkt.length-1]=newJob('prev');
   // 至少要有一件接得了的案子；剛升級、資本額還小時特別重要
-  if(!S.mkt.some(jobFits)){for(let k=0;k<40;k++){const j=newJob();if(jobFits(j)){S.mkt[S.mkt.length-1]=j;break}}}S.mktNext=S.t+6;S.sel=null;dirty=true}
+  if(!S.mkt.some(jobFits)){for(let k=0;k<40;k++){const j=newJob(k>=20);if(jobFits(j)){S.mkt[S.mkt.length-1]=j;break}}}S.mktNext=S.t+6;S.sel=null;dirty=true}
 const qScale=pr=>pr>=5e8?12:pr>=1e8?8:pr>=3e7?4:0;
 const qCap=p=>100-qScale(p.price)-(p.tk==='c'?4:0);
 const qAdd=(p,x,boss)=>{const cap=qCap(p);if(boss){p.q=Math.min(100,p.q+x*(p.q>=cap?.5:1));return}if(p.q>=cap)return;p.q=Math.min(cap,p.q+x*(p.q>=cap-8?.3:1))};
