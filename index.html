@@ -170,7 +170,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 .lots button{min-height:44px;padding:6px 8px;font-size:12px}.lots b{font-size:13px}
 .q{font:inherit;font-size:14px;color:#1f7a6f;background:none;border:0;padding:10px 4px;min-height:44px;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .sticky{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--card,#fff);padding:8px 0 4px;z-index:5;box-shadow:0 -8px 8px -8px rgba(0,0,0,.12)}
-.kv{grid-template-columns:fit-content(56%) minmax(0,1fr)}.kv span{overflow-wrap:anywhere}.lv{font-style:normal}.kv span:nth-child(even){display:block}
+.kv{grid-template-columns:fit-content(56%) minmax(0,1fr)}.kv span{overflow-wrap:anywhere}.prow.grp{background:#fff;min-height:48px;align-items:center}.prow.one{margin-left:12px;min-height:44px;padding:6px 12px;align-items:center;grid-template-columns:auto minmax(0,1fr)}.prow.one .pn{white-space:nowrap}.prow.one .pw{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pdet{margin-left:24px}.lv{font-style:normal}.kv span:nth-child(even){display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips button.btn{padding:6px 10px;min-height:44px;font-size:14px;text-align:center}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button.btn{flex:1 1 45%}
 .fxf{position:fixed;z-index:60;font-weight:800;font-size:16px;pointer-events:none;animation:fxf 1.4s ease-out forwards;text-shadow:0 1px 0 #fff}.fxf.pos{color:#1f8f7a}.fxf.neg{color:#c0392b}
@@ -190,7 +190,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.3';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.4';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -500,7 +500,7 @@ const CEV=[
  {l:'包個 2,000 意思一下',f:()=>{expense(2000);return '里長收下了，笑容淡了一點。'}}]}
 ];
 function cevChoose(i){const c=CEV.find(x=>x.id===S.cev);if(!c)return;const ch=c.ch[i];if(!ch)return;const txt=ch.f(),tt=typeof c.t==='function'?c.t():c.t;if(c.once)S.cevUsed.push(c.id);(S.cevLast=S.cevLast||{})[c.id]=S.t;(S.mem=S.mem||{})[c.id]=i;S.cev=null;S.cevData=null;log(`${tt}：${ch.l}。`);modal(tt,`<p>${txt}</p>`)}
-let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='', pendLoad=null, stOpen=null;
+let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='', pendLoad=null, stOpen=null, grpOpen=null;
 // 存檔檔案：JSON（app、版本、時間、M、S）；也接受舊的文字存檔碼
 function saveBlob(){return JSON.stringify({app:'zhumeng',v:VERSION,saved:(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date()),M,S})}
 function parseSave(txt){txt=String(txt||'').trim();let d;try{d=JSON.parse(txt)}catch(e){d=JSON.parse(decodeURIComponent(escape(atob(txt))))}
@@ -1359,7 +1359,9 @@ function vStaff(){
 </div>
   ${S.bossQC||t<1?'':btn('bossQC','老闆去上公共工程品質管理訓練（2 點）<small>學費 2 萬。之後老闆可以兼 2 個工程的品管。</small>',{o:1,dis:S.ap<2||S.cash<20000})}
   ${S.bossSafe?'':btn('bossSafe','老闆去上丙種職安業務主管訓練（2 點）<small>學費 1 萬。營造業必備；工人未滿 30 人時老闆可以自己兼。</small>',{o:1,dis:S.ap<2||S.cash<10000})}
-  ${st.length?`<b>員工 ${st.length} 人</b>　<span class="sub">待命 ${st.filter(f=>where(f)==='待命'&&!f.tr).length} 人・每月薪資合計 ${W(st.reduce((a,f)=>a+salary(f),0))}。點名字看進修與調動。</span><div class="plist">${st.slice().sort((a,b)=>Object.keys(ROLE).indexOf(a.k)-Object.keys(ROLE).indexOf(b.k)).map(f=>{const op=stOpen===f.id,wh=where(f);return `<button class="prow${op?' on':''}" data-a="stOpen" data-x="${f.id}"><span class="pn"><b>${esc(f.nm||ROLE[f.k].n)}</b>　${ROLE[f.k].n}${f.cert?'（品管證）':''}</span><span class="pw${wh==='待命'&&!f.tr?' idle':''}">${f.tr?`受訓中，剩 ${Math.max(0,Math.ceil(f.tr.end-S.t))} 天`:wh}</span><span class="pm">${EXP[f.e||0][0]}・${yrs(f).toFixed(1)} 年・${W(salary(f))}</span></button>${op?`<div class="pdet">${f.tr?`<span class="sub">正在上「${COURSE[f.tr.k].n}」，受訓期間照常上班。</span>`:Object.keys(COURSE).filter(k=>COURSE[k].from.includes(f.k)&&t>=1&&!(k==='qc'&&f.cert)).map(k=>{const c=COURSE[k],ok=canCourse(f,k);return btn('course',`${c.n}<small>${c.d}。學費 ${W(c.fee)}、${c.ap} 點${c.yrs?`；需年資 ${c.yrs} 年（目前 ${yrs(f).toFixed(1)} 年）`:''}</small>`,{arg:f.id+','+k,o:1,dis:!ok||S.ap<c.ap||S.cash<c.fee})}).join('')}${btn('fireS','解聘',{arg:f.id,o:1})}</div>`:''}`}).join('')}</div>`:''}
+  ${st.length?`<b>員工 ${st.length} 人</b><span class="sub">待命 ${st.filter(f=>where(f)==='待命'&&!f.tr).length} 人・每月薪資合計 ${W(st.reduce((a,f)=>a+salary(f),0))}。點職稱展開名單，點名字看進修與調動。</span><div class="plist">${Object.keys(ROLE).filter(k=>st.some(f=>f.k===k)).map(k=>{const g=st.filter(f=>f.k===k),idle=g.filter(f=>where(f)==='待命'&&!f.tr).length,tr=g.filter(f=>f.tr).length,op=grpOpen===k;
+   return `<button class="prow grp${op?' on':''}" data-a="grpOpen" data-x="${k}"><span class="pn">${op?'▾':'▸'} <b>${ROLE[k].n}</b>　${g.length} 人</span><span class="pw${idle?' idle':''}">${idle?`待命 ${idle}`:'都有安排'}${tr?`・受訓 ${tr}`:''}</span></button>${op?g.map(f=>{const o2=stOpen===f.id,j=S.jobs.find(p=>(p.st||[]).includes(f.id)),wh=f.tr?`受訓中，剩 ${Math.max(0,Math.ceil(f.tr.end-S.t))} 天`:j?esc(j.name):f.k==='qc'&&qcLoad(f)?`兼 ${qcLoad(f)} 個品管`:f.k==='safe'?'公司職安':'待命';
+    return `<button class="prow one${o2?' on':''}" data-a="stOpen" data-x="${f.id}"><span class="pn"><b>${esc(f.nm||ROLE[f.k].n)}</b>${f.cert&&f.k!=='qc'?' <span class="chip">品管證</span>':''}</span><span class="pw${wh==='待命'?' idle':''}">${wh}</span></button>${o2?`<div class="pdet"><span class="sub">${EXP[f.e||0][0]}・年資 ${yrs(f).toFixed(1)} 年・月薪 ${W(salary(f))}・${where(f)}</span>${f.tr?`<span class="sub">正在上「${COURSE[f.tr.k].n}」，受訓期間照常上班。</span>`:Object.keys(COURSE).filter(c=>COURSE[c].from.includes(f.k)&&t>=1&&!(c==='qc'&&f.cert)).map(c0=>{const c=COURSE[c0],ok=canCourse(f,c0);return btn('course',`${c.n}<small>${c.d}。學費 ${W(c.fee)}、${c.ap} 點${c.yrs?`；需年資 ${c.yrs} 年（目前 ${yrs(f).toFixed(1)} 年）`:''}</small>`,{arg:f.id+','+c0,o:1,dis:!ok||S.ap<c.ap||S.cash<c.fee})}).join('')}${btn('fireS','解聘',{arg:f.id,o:1})}</div>`:''}`}).join(''):''}`}).join('')}</div>`:''}
   <span class="sub">聘人（最多 ${cap} 人，目前 ${st.length} 人）。月薪依資歷不同，每滿一年調薪 3%；年資越深效果越好。</span>
   <div class="stack">${Object.entries(ROLE).filter(([k,r])=>r.tier<=t).map(([k,r])=>S.hireK===k?`<div class="memo"><b>${r.n}</b>：${r.d}<div class="stack">${EXP.map(([n,y],i)=>btn('hireS',`${n}（約 ${y} 年經驗）<small>月薪 ${W(r.sal[i])}</small>`,{arg:k+','+i,o:1,dis:st.length>=cap})).join('')}${btn('hireK','先不聘',{arg:'',o:1})}</div></div>`:'').join('')}<div class="seg wrap">${S.hireK?'':Object.entries(ROLE).filter(([k,r])=>r.tier<=t).map(([k,r])=>btn('hireK',`＋ ${r.n}`,{arg:k,o:1,dis:st.length>=cap})).join('')}</div></div></div>`;
 }
@@ -1704,6 +1706,7 @@ const ACT={
  loadFile:()=>{if(!pendLoad)return;applySave(pendLoad.d);pendLoad=null;ioMsg='讀取成功。'},
  loadCancel:()=>{pendLoad=null;ioMsg=''},
  stOpen:x=>{stOpen=stOpen===+x?null:+x},
+ grpOpen:x=>{grpOpen=grpOpen===x?null:x;stOpen=null},
  tip:x=>{tipOpen=tipOpen===x?null:x},
  autoSt:x=>{const p=S.jobs.find(j=>j.id===+x);if(!p)return;const ord=['chief','field','qc','safe'];for(let n=0;n<12&&shortOf(p)>0;n++){const f=freeStaff().sort((a,b)=>ord.indexOf(a.k)-ord.indexOf(b.k)||(b.e||0)-(a.e||0))[0];if(!f)break;const k=(p.st||[]).length;ACT.assign(p.id+','+f.id);if((p.st||[]).length===k)break}},
  verCheck:()=>{ioMsg='檢查中…';verCheck(true)},
