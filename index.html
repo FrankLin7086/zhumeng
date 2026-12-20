@@ -170,7 +170,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 .lots button{min-height:44px;padding:6px 8px;font-size:12px}.lots b{font-size:13px}
 .q{font:inherit;font-size:14px;color:#1f7a6f;background:none;border:0;padding:10px 4px;min-height:44px;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .sticky{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:var(--card,#fff);padding:8px 0 4px;z-index:5;box-shadow:0 -8px 8px -8px rgba(0,0,0,.12)}
-.lv{font-style:normal}.kv span:nth-child(even){display:block}
+.kv{grid-template-columns:fit-content(56%) minmax(0,1fr)}.kv span{overflow-wrap:anywhere}.lv{font-style:normal}.kv span:nth-child(even){display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips button.btn{padding:6px 10px;min-height:44px;font-size:14px;text-align:center}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button.btn{flex:1 1 45%}
 .fxf{position:fixed;z-index:60;font-weight:800;font-size:16px;pointer-events:none;animation:fxf 1.4s ease-out forwards;text-shadow:0 1px 0 #fff}.fxf.pos{color:#1f8f7a}.fxf.neg{color:#c0392b}
@@ -190,7 +190,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.2';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.18.3';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
