@@ -129,6 +129,8 @@ nav.tabs .dot{top:5px;right:28%}
 button.btn{border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:700;box-shadow:0 3px 0 #1f7a6f}
 button.btn.o{background:#fffaf0;color:var(--ink);font-weight:500;box-shadow:0 2px 0 var(--soft);border:1.5px solid var(--soft)}
 button.btn:active{transform:translateY(2px);box-shadow:none}
+.seg{display:flex;gap:6px;margin:4px 0 2px}.seg button.btn{flex:1;text-align:center;padding:8px 4px;min-height:44px;font-size:14px}
+.plist{display:flex;flex-direction:column;gap:6px;margin:6px 0}.prow{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;font:inherit;color:var(--ink);background:#fffaf0;border:1.5px solid var(--soft);border-radius:12px;padding:8px 12px;min-height:48px;cursor:pointer}.prow.on{border-color:var(--accent);background:#f1faf7}.prow .pn{font-size:15px}.prow .pw{font-size:13px;color:#6b5a45;text-align:right}.prow .pw.idle{color:#c0392b;font-weight:700}.prow .pm{grid-column:1/3;font-size:13px;color:#8a7a62}.pdet{display:flex;flex-direction:column;gap:6px;margin:0 0 6px 12px}
 label.btn{display:inline-block;font:inherit;cursor:pointer;min-height:44px;padding:9px 12px;line-height:1.4;border-radius:14px;background:#fffaf0;color:var(--ink);font-weight:500;box-shadow:0 2px 0 var(--soft);border:1.5px solid var(--soft);box-sizing:border-box}
 .seg .btn{border-radius:0}.seg .btn:first-child{border-radius:14px 0 0 14px}.seg .btn:last-child{border-radius:0 14px 14px 0}.seg .btn+.btn{border-left:1.5px solid var(--soft)}
 .bar{border:0;border-radius:999px;background:#f1ead6;height:12px}.bar i{background:linear-gradient(90deg,#06d6a0,#2a9d8f);border-radius:999px}
@@ -174,7 +176,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 <div id="modal"><div class="card" id="modalc"></div></div>
 <script>
 'use strict';
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.17.1';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.17.2';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -484,7 +486,7 @@ const CEV=[
  {l:'包個 2,000 意思一下',f:()=>{expense(2000);return '里長收下了，笑容淡了一點。'}}]}
 ];
 function cevChoose(i){const c=CEV.find(x=>x.id===S.cev);if(!c)return;const ch=c.ch[i];if(!ch)return;const txt=ch.f(),tt=typeof c.t==='function'?c.t():c.t;if(c.once)S.cevUsed.push(c.id);(S.cevLast=S.cevLast||{})[c.id]=S.t;(S.mem=S.mem||{})[c.id]=i;S.cev=null;S.cevData=null;log(`${tt}：${ch.l}。`);modal(tt,`<p>${txt}</p>`)}
-let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='', pendLoad=null;
+let M={lives:[],pts:0,perks:[],life:1}, S=null, tab='home', dirty=true, resetArm=false, ioMsg='', pendLoad=null, stOpen=null;
 // 存檔檔案：JSON（app、版本、時間、M、S）；也接受舊的文字存檔碼
 function saveBlob(){return JSON.stringify({app:'zhumeng',v:VERSION,saved:(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date()),M,S})}
 function parseSave(txt){txt=String(txt||'').trim();let d;try{d=JSON.parse(txt)}catch(e){d=JSON.parse(decodeURIComponent(escape(atob(txt))))}
@@ -1328,10 +1330,10 @@ function vStaff(){
   const where=f=>{const j=S.jobs.find(p=>(p.st||[]).includes(f.id)),a=[];if(j)a.push('派駐 '+esc(j.name));if(f.k==='qc'&&qcLoad(f))a.push(`兼 ${qcLoad(f)} 個工程的品管`);if(f.k==='safe')a.push('公司職安');return a.join('，')||'待命'};
   return `<div class="card"><h2>人員編制</h2>
   <div class="kv"><span>全公司工人</span><span>約 ${w} 人${w>=30&&!hasSafe()?'　<b class="neg">要設職安管理員</b>':''}</span><span>老闆的證照</span><span>${S.bossQC?'品管結業證書':'—'}</span><span>職安業務主管</span><span>${S.bossSafe?'老闆已受訓（丙種）':hasSafe()?'由職安管理員擔任':t>=1?'<b class="neg">未設置</b>':'未受訓（工程行階段可不設）'}</span>${S.pe?`<span>專任工程人員</span><span>土木技師，月薪 ${W(PE_SAL)}</span>`:''}
-  ${st.map(f=>`<span>${ROLE[f.k].n}${f.cert?'（品管證）':''}</span><span>${EXP[f.e||0][0]}，年資 ${yrs(f).toFixed(1)} 年，月薪 ${W(salary(f))}<br>${where(f)}</span>`).join('')}</div>
+</div>
   ${S.bossQC||t<1?'':btn('bossQC','老闆去上公共工程品質管理訓練（2 點）<small>學費 2 萬。之後老闆可以兼 2 個工程的品管。</small>',{o:1,dis:S.ap<2||S.cash<20000})}
   ${S.bossSafe?'':btn('bossSafe','老闆去上丙種職安業務主管訓練（2 點）<small>學費 1 萬。營造業必備；工人未滿 30 人時老闆可以自己兼。</small>',{o:1,dis:S.ap<2||S.cash<10000})}
-  ${st.length?`<div class="stack">${st.map(f=>`<div class="row"><span style="flex:1">${f.nm?'<b>'+esc(f.nm)+'</b>・':''}${ROLE[f.k].n}　${EXP[f.e||0][0]}</span>${f.tr?`<span class="chip">受訓中：${COURSE[f.tr.k].n.slice(0,6)}，剩 ${Math.max(0,Math.ceil(f.tr.end-S.t))} 天</span>`:Object.keys(COURSE).filter(k=>COURSE[k].from.includes(f.k)&&t>=1&&!(k==='qc'&&f.cert)).map(k=>{const c=COURSE[k],ok=canCourse(f,k);return btn('course',`${c.n}<small>${c.d}。學費 ${W(c.fee)}、${c.ap} 點${c.yrs?`；需年資 ${c.yrs} 年（目前 ${yrs(f).toFixed(1)} 年）`:''}</small>`,{arg:f.id+','+k,o:1,dis:!ok||S.ap<c.ap||S.cash<c.fee})}).join('')}${btn('fireS','解聘',{arg:f.id,o:1})}</div>`).join('')}</div>`:''}
+  ${st.length?`<b>員工 ${st.length} 人</b>　<span class="sub">待命 ${st.filter(f=>where(f)==='待命'&&!f.tr).length} 人・每月薪資合計 ${W(st.reduce((a,f)=>a+salary(f),0))}。點名字看進修與調動。</span><div class="plist">${st.slice().sort((a,b)=>Object.keys(ROLE).indexOf(a.k)-Object.keys(ROLE).indexOf(b.k)).map(f=>{const op=stOpen===f.id,wh=where(f);return `<button class="prow${op?' on':''}" data-a="stOpen" data-x="${f.id}"><span class="pn"><b>${esc(f.nm||ROLE[f.k].n)}</b>　${ROLE[f.k].n}${f.cert?'（品管證）':''}</span><span class="pw${wh==='待命'&&!f.tr?' idle':''}">${f.tr?`受訓中，剩 ${Math.max(0,Math.ceil(f.tr.end-S.t))} 天`:wh}</span><span class="pm">${EXP[f.e||0][0]}・${yrs(f).toFixed(1)} 年・${W(salary(f))}</span></button>${op?`<div class="pdet">${f.tr?`<span class="sub">正在上「${COURSE[f.tr.k].n}」，受訓期間照常上班。</span>`:Object.keys(COURSE).filter(k=>COURSE[k].from.includes(f.k)&&t>=1&&!(k==='qc'&&f.cert)).map(k=>{const c=COURSE[k],ok=canCourse(f,k);return btn('course',`${c.n}<small>${c.d}。學費 ${W(c.fee)}、${c.ap} 點${c.yrs?`；需年資 ${c.yrs} 年（目前 ${yrs(f).toFixed(1)} 年）`:''}</small>`,{arg:f.id+','+k,o:1,dis:!ok||S.ap<c.ap||S.cash<c.fee})}).join('')}${btn('fireS','解聘',{arg:f.id,o:1})}</div>`:''}`}).join('')}</div>`:''}
   <span class="sub">聘人（最多 ${cap} 人，目前 ${st.length} 人）。月薪依資歷不同，每滿一年調薪 3%；年資越深效果越好。</span>
   <div class="stack">${Object.entries(ROLE).filter(([k,r])=>r.tier<=t).map(([k,r])=>S.hireK===k?`<div class="memo"><b>${r.n}</b>：${r.d}<div class="stack">${EXP.map(([n,y],i)=>btn('hireS',`${n}（約 ${y} 年經驗）<small>月薪 ${W(r.sal[i])}</small>`,{arg:k+','+i,o:1,dis:st.length>=cap})).join('')}${btn('hireK','先不聘',{arg:'',o:1})}</div></div>`:btn('hireK',`聘${r.n}<small>${r.d}</small>`,{arg:k,o:1,dis:st.length>=cap})).join('')}</div></div>`;
 }
@@ -1434,18 +1436,16 @@ function vWork(){
   if(!S.jobs.length)return `<div class="card"><h2>工程</h2><p class="sub">目前沒有施工中的工程。到「接案」接案。</p>${btn('tab','看案源',{arg:'market'})}</div>`+warr+vHist();
   return vWorkList(warr);
 }
+const seg=(act,id,opts,cur,dis={})=>`<div class="seg">${opts.map(([k,n])=>btn(act,n,{arg:id+','+k,o:cur!==k,dis:!!dis[k]&&cur!==k})).join('')}</div>`,segD=(opts,cur)=>`<span class="sub">${cur&&opts[cur]?opts[cur]:Object.values(opts).map(v=>'・'+v).join('<br>')}</span>`;
 function jobCard(p){{const card=p.wait&&CARDS.find(c=>c.id===p.wait),T=TYPES[p.ty],ph=p.phase||'work';
    const head=`<div class="row"><h3>${esc(p.name)}</h3><span class="chip">${ownName(p.own)}</span>${p.wait||ph==='proc'||ph==='accept'?'<span class="chip w">待批示</span>':''}</div>`;
    if(ph==='proc'){const need=p.permit==='need';
     return `<div class="card">${stage(2)}${head}<span class="sub">開工前要決定的事</span>
-    <b>找哪個工班</b><div class="stack">${Object.entries(CREWS).map(([k,v])=>btn('crew',`${v[0]}<small>${v[1]}</small>`,{arg:p.id+','+k,o:p.crew!==k,dis:k==='self'&&(p.price>SELF_MAX||S.ap<2)&&p.crew!==k})).join('')}</div>
-    <b>怎麼備料</b><div class="stack">${Object.entries(MATS).map(([k,v])=>btn('mat',`${v[0]}<small>${v[1]}</small>`,{arg:p.id+','+k,o:p.mat!==k})).join('')}</div>
-    ${p.permit?`<b>施工許可</b><div class="stack">${btn('permit','先送件申請<small>等 5 天才能開工</small>',{arg:p.id+',applied',o:p.permit!=='applied'})}${btn('permit','先開工再說<small>省時間，被檢舉會停工受罰</small>',{arg:p.id+',skipped',o:p.permit!=='skipped'})}</div>`:''}
-    ${has('prep')?`<b>開工準備（可不做）</b><div class="stack">
-     ${btn('ins',`${p.ins?'已投保工程險':'投保工程險'}<small>保費 ${W(p.price*.006)}，事故損失只剩三成</small>`,{arg:p.id,o:!p.ins})}
-     ${btn('nice',`${p.nice?'已拜訪鄰居':'拜訪鄰居打招呼（1 點）'}<small>施工中不會再有鄰居抗議</small>`,{arg:p.id,o:!p.nice,dis:!p.nice&&S.ap<1})}
-     ${btn('photo',`${p.photo?'已拍照存證':'現況拍照存證（1 點）'}<small>紀錄完整度 +20</small>`,{arg:p.id,o:!p.photo,dis:!p.photo&&S.ap<1})}</div>`:''}
-    ${p.own==='pub'?`<b>履約保證金 ${W(p.pbAmt)}</b><div class="stack">${btn('pbond',`繳現金<small>驗收後退還七成，三成留作保固保證金，保固期滿再退</small>`,{arg:p.id+',cash',o:p.pb!=='cash',dis:S.cash<p.pbAmt&&p.pb!=='cash'})}${btn('pbond',`請銀行開保證書<small>手續費 ${W(p.pbAmt*.015)}，不用現金，但會占用銀行額度（剩 ${W(Math.max(0,bankLimit()-bankUsed()))}）</small>`,{arg:p.id+',bank',o:p.pb!=='bank',dis:bankLimit()-bankUsed()<p.pbAmt&&p.pb!=='bank'})}</div>${p.adv?`<span class="sub">有 10% 預付款，開工時要付銀行還款保證手續費 ${W(p.price*p.adv*.01)}。</span>`:''}`:''}
+    <b>工班</b>${seg('crew',p.id,Object.entries(CREWS).map(([k,v])=>[k,v[0]]),p.crew,{self:p.price>SELF_MAX||S.ap<2})}${segD(Object.fromEntries(Object.entries(CREWS).map(([k,v])=>[k,v[0]+'：'+v[1]])),p.crew)}
+    <b>備料</b>${seg('mat',p.id,Object.entries(MATS).map(([k,v])=>[k,v[0]]),p.mat)}${segD(Object.fromEntries(Object.entries(MATS).map(([k,v])=>[k,v[0]+'：'+v[1]])),p.mat)}
+    ${p.permit?`<b>施工許可</b>${seg('permit',p.id,[['applied','先送件申請'],['skipped','先開工再說']],p.permit)}${segD({applied:'先送件申請：等 5 天才能開工',skipped:'先開工再說：省時間，被檢舉會停工受罰'},p.permit==='need'?null:p.permit)}`:''}
+    ${has('prep')?`<b>開工準備（可不做）</b><div class="seg">${btn('ins',`${p.ins?'✓ ':''}工程險`,{arg:p.id,o:!p.ins})}${btn('nice',`${p.nice?'✓ ':''}拜訪鄰居`,{arg:p.id,o:!p.nice,dis:!p.nice&&S.ap<1})}${btn('photo',`${p.photo?'✓ ':''}拍照存證`,{arg:p.id,o:!p.photo,dis:!p.photo&&S.ap<1})}</div><span class="sub">工程險保費 ${W(p.price*.006)}，事故損失剩三成；拜訪鄰居（1 點）不再有鄰居抗議；拍照（1 點）紀錄 +20。</span>`:''}
+    ${p.own==='pub'?`<b>履約保證金 ${W(p.pbAmt)}</b>${seg('pbond',p.id,[['cash','繳現金'],['bank','銀行保證書']],p.pb,{cash:S.cash<p.pbAmt,bank:bankLimit()-bankUsed()<p.pbAmt})}${segD({cash:'繳現金：驗收後退七成，三成留作保固保證金',bank:`銀行保證書：手續費 ${W(p.pbAmt*.015)}，占用銀行額度（剩 ${W(Math.max(0,bankLimit()-bankUsed()))}）`},p.pb)}${p.adv?`<span class="sub">有 10% 預付款，開工時要付還款保證手續費 ${W(p.price*p.adv*.01)}。</span>`:''}`:''}
     ${vJobStaff(p)}
     ${(()=>{const b=startBlock(p);return b.length?`<div class="alert bad">${b.join('<br>')}</div>`:''})()}
     ${btn('start','開工',{arg:p.id,dis:!p.crew||!p.mat||need||(p.own==='pub'&&!p.pb)||startBlock(p).length>0})}</div>`}
@@ -1675,6 +1675,7 @@ const ACT={
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);ioMsg=`已下載「${n}」。在另一台裝置打開遊戲，到「公司 → 設定」按「讀取存檔檔案」選這個檔案。`},
  loadFile:()=>{if(!pendLoad)return;applySave(pendLoad.d);pendLoad=null;ioMsg='讀取成功。'},
  loadCancel:()=>{pendLoad=null;ioMsg=''},
+ stOpen:x=>{stOpen=stOpen===+x?null:+x},
 };
 (()=>{const i=document.createElement('input');i.type='file';i.id='lf';i.accept='.json,application/json,text/plain';i.style.display='none';document.body.appendChild(i)})();
 document.addEventListener('change',e=>{if(!e.target||e.target.id!=='lf'||!e.target.files||!e.target.files[0])return;const file=e.target.files[0];e.target.value='';
