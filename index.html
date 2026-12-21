@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.1';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.2';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1821,7 +1821,7 @@ function resPick(k,how){const c=S.res&&resOpts(S.res);if(!c){S.res=null;return}c
 function vRes(){const c=resOpts(S.res),r=RES[S.res.k];if(!c)return '';const row=p=>{const eta=etaDays(p),nx=(p.pays||[]).find(x=>!x.fired&&x.at>p.prog);return [esc(p.name),`${p.prog.toFixed(0)}%`,`${Math.round(p.deadline-S.t-eta)} 天`,p.own==='dev'?'交屋後（自建案）':nx?`${W(p.price*nx.pct)}（做到 ${nx.at}%）`:'—']};
   const A=row(c.a),B=row(c.b);
   return `${say('kun',`頭家，${r.who}剛剛打來，明天只能給我們一台${r.n}。兩邊都排好工班了，你看要先去哪邊？`)}<div class="kv"><span></span><span><b>${A[0]}</b>｜<b>${B[0]}</b></span><span>進度</span><span>${A[1]}｜${B[1]}</span><span>工期餘裕</span><span>${A[2]}｜${B[2]}</span><span>下一筆請款</span><span>${A[3]}｜${B[3]}</span></div>
-  <div class="stack">${c.o.map(o=>btn('resPick',`${o.l}<small>${o.x}${o.d?`；改期費 ${W(o.d.fee)}${o.d.late?`、逾期罰款多 ${W(o.d.late)}`:''}${o.d.bill?`、請款晚收的資金成本約 ${W(o.d.bill)}`:''}${o.d.int?`、多付融資利息約 ${W(o.d.int)}`:''}`:o.k==='rong'?'':`；租金 ${W(o.cash)}`}</small>`,{arg:o.k,o:1})).join('')}</div><p class="sub">${Math.max(0,Math.ceil(S.res.exp-S.t))} 天內沒決定，阿坤師會先照影響最小的做。主管核決上限 ${W(pol().cap)}，兩個工地都有派駐人員時由工務主管處理。</p>`}
+  <div class="stack">${c.o.map(o=>btn('resPick',`${o.l}<small>${o.x}${o.d?`；改期費 ${W(o.d.fee)}${o.d.late?`、逾期罰款多 ${W(o.d.late)}`:''}${o.d.bill>=5e3?`、請款晚收的資金成本約 ${W(o.d.bill)}`:''}${o.d.int>=5e3?`、多付融資利息約 ${W(o.d.int)}`:''}`:o.k==='rong'?'':`；租金 ${W(o.cash)}`}</small>`,{arg:o.k,o:1})).join('')}</div><p class="sub">${Math.max(0,Math.ceil(S.res.exp-S.t))} 天內沒決定，阿坤師會先照影響最小的做。主管核決上限 ${W(pol().cap)}，兩個工地都有派駐人員時由工務主管處理。</p>`}
 
 // ===== 自建自售專屬事件（v1.23.0）=====
 // 不暫停時間；10 天內沒決定，小美照預設選項處理
