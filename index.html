@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.4';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.5';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -669,7 +669,7 @@ const qScale=pr=>pr>=5e8?12:pr>=1e8?8:pr>=3e7?4:0;
 const qCap=p=>100-qScale(p.price)-(p.tk==='c'?4:0);
 const qAdd=(p,x,boss)=>{const cap=qCap(p);if(boss){p.q=Math.min(100,p.q+x*(p.q>=cap?.5:1));return}if(p.q>=cap)return;p.q=Math.min(cap,p.q+x*(p.q>=cap-8?.3:1))};
 // 成本折扣（議價專長、設備、工班、備料、殺價）合計不超過基準成本的 8%
-const DISC_CAP=.08,disc=(p,f)=>{const floor=(p.cost0||p.cost)*(1-DISC_CAP);p.cost=Math.max(Math.min(p.cost,floor),p.cost*f)};
+const DISC_CAP=.08,discAtCap=p=>p.cost<=(p.cost0||p.cost)*(1-DISC_CAP)+1,disc=(p,f)=>{const floor=(p.cost0||p.cost)*(1-DISC_CAP);p.cost=Math.max(Math.min(p.cost,floor),p.cost*f)};
 const estErr=()=>Math.max(.03,.10-.02*lv('est'));
 const BID={low:{n:'低價搶標',dp:-.05},mid:{n:'照行情報價',dp:0},high:{n:'報高一點',dp:.04}};
 const CLAUSE={none:'照對方的合約簽',adv:'多要一成預付款或訂金',time:'工期多爭取 15%',ret:'少押一點尾款或保留款'};
@@ -1543,7 +1543,7 @@ function jobCard(p){{const card=p.wait&&CARDS.find(c=>c.id===p.wait),T=TYPES[p.t
    <div class="kv"><span>進度</span><span><i class="lv" data-live="prog${p.id}"></i>・<i class="lv" data-live="dl${p.id}"></i></span><span>金額</span><span>合約 ${W(p.price)}・已支出 <i class="lv" data-live="sp${p.id}"></i></span><span>預估</span><span>${plLine(p)}</span><span>品質</span><span>${Math.round(p.q)} 分${has('prep')?`・紀錄 ${Math.round(p.rec??30)}／100${p.ins?'・已投保':''}`:''}</span></div>
    ${vJobStaff(p)}
    ${!card&&canExt(p)?`<div class="alert"><b>可以申請展延 ${p.ext} 天</b><br><span class="sub">天候或業主造成的延誤。成功機會約 ${Math.round(extChance(p)*100)}%。</span>${btn('extend','送出展延申請',{arg:p.id})}</div>`:''}
-   ${card?'':`<div class="chips">${btn('patrol',p.guard&&Math.floor(p.guard)===Math.floor(S.t)?'今天巡過了':'巡工地 ⚡1',{arg:p.id,o:1,dis:S.ap<1||(p.guard&&Math.floor(p.guard)===Math.floor(S.t))})}${btn('haggle',p.barg?'已議過價':'議價 ⚡1',{arg:p.id,o:1,dis:S.ap<1||!!p.barg})}${has('prep')?btn('diary','寫日誌 ⚡1',{arg:p.id,o:1,dis:S.ap<1||(p.rec??30)>=100}):''}${has('prep')&&p.ext>0?btn('extend',`申請展延 ${p.ext} 天<small>成功機會約 ${Math.round(extChance(p)*100)}%</small>`,{arg:p.id}):''}</div>`}
+   ${card?'':`<div class="chips">${btn('patrol',p.guard&&Math.floor(p.guard)===Math.floor(S.t)?'今天巡過了':'巡工地 ⚡1',{arg:p.id,o:1,dis:S.ap<1||(p.guard&&Math.floor(p.guard)===Math.floor(S.t))})}${btn('haggle',p.barg?'已議過價':discAtCap(p)?'折扣已到上限':'議價 ⚡1',{arg:p.id,o:1,dis:S.ap<1||!!p.barg||discAtCap(p)})}${has('prep')?btn('diary','寫日誌 ⚡1',{arg:p.id,o:1,dis:S.ap<1||(p.rec??30)>=100}):''}${has('prep')&&p.ext>0?btn('extend',`申請展延 ${p.ext} 天<small>成功機會約 ${Math.round(extChance(p)*100)}%</small>`,{arg:p.id}):''}</div>`}
    ${card?`${say(/付款|請款|會計|撥款|票/.test(card.x)?'mei':'kun',card.x)}<div class="stack">${card.ch.map((c,i)=>btn('choose',`${'一二三四'[i]}、${c.l}<small>${chCostTag(p,card,c)}${c.sk?`（${SK[c.sk][0]}專長有幫助）`:''}</small>`,{arg:p.id+','+i,o:1})).join('')}</div>`:''}</div>`}}
 function ffBar(){return `<div class="row">${btn('ff','到下一件事',{arg:30})}${btn('ff','+1 天',{arg:1,o:1})}${btn('ff','+3 天',{arg:3,o:1})}${btn('ff','+7 天',{arg:7,o:1})}</div><span class="sub">天數是遊戲裡的天數。遇到事件卡、完工或現金不足會自動停下來。</span>`}
 function vHist(){return S.hist.length?`<div class="card"><h2>完工紀錄</h2><div class="kv">${S.hist.slice(0,tipOpen==='hist'?20:3).map(h=>`<span>${h.aid!=null?`<a href="#" data-a="arch1" data-x="${h.aid}">${esc(h.n)}</a>`:esc(h.n)}</span><span class="${h.profit>=0?'pos':'neg'}">${W(h.profit)}（${(h.profit/h.price*100).toFixed(0)}%）</span>`).join('')}</div>${S.hist.length>3?`<button class="q" data-a="tip" data-x="hist">${tipOpen==='hist'?'▾ 只看最近 3 件':`？ 看全部 ${S.hist.length} 件`}</button>`:''}</div>`:''}
@@ -2040,7 +2040,7 @@ const ACT={
  visit:()=>{if(S.t<(S.visitT||0)){modal('最近才拜訪過',`<p>老客戶才剛見過你。再過 ${Math.ceil(S.visitT-S.t)} 天再去比較有效果。</p>`);return}if(useAp(2)){const r=S.rep;clampRep(1);S.visitT=S.t+15;log(S.rep>r?'拜訪老客戶，信譽提高一些。':`拜訪老客戶。信譽已到${tierName()}的上限 ${repCap()}。`)}},
  study:()=>{if(useAp(2)){S.studyN=(S.studyN||0)+1;let t='晚上去上課進修（'+S.studyN+'／'+STUDY_N+'）。';if(S.studyN>=STUDY_N){S.studyN=0;S.sp++;t='上完一期課程，獲得 1 點專長點數（到「公司 → 專長」分配）。';modal('📚 結業',`<p>${t}</p>`)}log(t)}},
  patrol:x=>{const p=S.jobs.find(j=>j.id===+x);if(p&&!p.wait&&!(p.guard&&Math.floor(p.guard)===Math.floor(S.t))&&useAp(1)){qAdd(p,2,true);p.rec=Math.min(100,(p.rec??30)+10);p.guard=S.t+1e-6;log(`巡視「${p.name}」，品質提高到 ${Math.round(p.q)}。`)}},
- haggle:x=>{const p=S.jobs.find(j=>j.id===+x);if(p&&!p.barg&&useAp(1)){disc(p,.985-.005*lv('bargain'));p.barg=1;log(`「${p.name}」跟材料行談到折扣。`)}},
+ haggle:x=>{const p=S.jobs.find(j=>j.id===+x);if(!p||p.barg||discAtCap(p))return;if(useAp(1)){const c0=p.cost,want=c0*(1-(.985-.005*lv('bargain')));disc(p,.985-.005*lv('bargain'));p.barg=1;const sv=c0-p.cost;log(`「${p.name}」跟材料行談到折扣，成本少 ${W(sv)}${sv<want-1?'（已到折扣上限 8%）':''}。`);modal('議價結果',`<p>「${esc(p.name)}」跟材料行談到折扣，總成本少了 <b>${W(sv)}</b>。</p>${sv<want-1?'<p class="sub">這個工地的各種成本折扣（議價專長、買設備、工班、一次備料、殺價）合計已到上限：得標時成本的 8%。</p>':''}`)}},
  borrow:x=>{const[a,b]=x.split(',');borrow(a,+b)},
  repay:x=>repay(+x),
  skill:k=>{const l=lv0(k),c=skCost(l);if(SK[k]&&skOpen(k)&&S.sp>=c&&l<skCap()){S.sk[k]=l+1;S.sp-=c}},
