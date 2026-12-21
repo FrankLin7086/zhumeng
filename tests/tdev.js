@@ -25,15 +25,16 @@ chk(Math.abs(E('netWorth()')-nw0)<10,'買地前後淨值不變（現金換成存
 const solve=()=>{S.devs.forEach(x=>{if(x.ev)A.devEv(String(x.id))});if(S.res)A.resPick('a');const p=S.jobs.find(x=>x.wait);if(p)A.choose(p.id+',0');const a=S.jobs.find(x=>x.phase==='accept');if(a)A.accept(a.id+',all');if(S.cev)A.cev('0');ok()};
 for(let i=0;i<500&&D.phase==='design';i++){solve();g.advance(1);ok()}chk(D.phase==='ready'&&D.salesOn,'建照核發、預售開賣');
 chk(E('inboxItems()').some(x=>x.k==='dv'+D.id),'待批示出現「可以開工」');
-const c2=S.cash;A.devStart(String(D.id));ok();const J=S.jobs.find(p=>p.dev===D.id);
+const c2=S.cash;A.tab('market');A.mtab('dev');E('dirty=true;render()');const sb=[...d.querySelectorAll('[data-a=devStart]')].find(b=>!b.disabled);chk(sb&&sb.dataset.x==String(D.id),'自建案卡片的「開工」按鈕帶著建案編號');sb.click();ok();const J=S.jobs.find(p=>p.dev===D.id);
 chk(J&&J.own==='dev'&&J.price<=E('jobLimit()'),'開工：自家營造承攬，內部合約在單案上限內');chk(Math.abs(S.cash-c2-L.ask*.1)<2,'動工後撥最後一成土地融資');
 Object.assign(J,{phase:'work',crew:'std',mat:'batch'});
 // 施工到交屋
-let guard=0,nwPrev=E('netWorth()'),pl0=S.yrPL||0,jump=0;
+let seenTrust=0,guard=0,nwPrev=E('netWorth()'),pl0=S.yrPL||0,jump=0;
 while(S.devs.length&&guard++<4000){solve();S.jobs.filter(x=>x.phase==='proc').forEach(x=>Object.assign(x,{phase:'work',crew:'std',mat:'batch'}));
   const sold0=D.sold,dl=D.delivered;g.advance(1);ok();if(S.cash<5e7)S.cash+=1e8;
   if(guard===50)chk(D.loanB>0&&Math.abs(D.loanB-(J.spent+J.extra)*.6)<1e5,'營建融資依投入成本撥六成');
-  if(guard===120)chk(D.col>0&&D.col>=D.rel,'預售：買方繳自備款，開發信託依工程進度撥出');}
+  if(!D.built&&D.col>0&&D.col>D.rel+1)seenTrust=1;}
+chk(seenTrust,'預售：買方繳自備款，開發信託依工程進度撥出（施工中信託帳戶有留款）');
 chk(!errs.length,'執行沒有錯誤'+(errs.length?'：'+errs[0]:''));
 chk(D.phase==='done'&&S.devHist&&S.devHist.length===1,`完銷，記入建案紀錄（${guard} 天）`);
 const h=S.devHist[0];chk(h&&h.rev>0&&Math.abs(D.rev-D.cogs-h.pl)<1,`損益＝銷售總額－總成本（營收 ${Math.round(h.rev/1e4)} 萬，損益 ${Math.round(h.pl/1e4)} 萬）`);

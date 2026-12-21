@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.1';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1772,7 +1772,7 @@ function vDevProj(d){const u=unitP(d),j=devJob(d),pg=devProg(d),des=d.phase==='d
   ${des?`<span class="sub">銷售方式（建照下來前可以改）</span>${seg2('sale',[['pre','預售'],['post','先建後售（單價 +7%）']])}${d.sale==='pre'?`<span class="sub">履約擔保</span>${seg2('guar',[['trust','不動產開發信託'],['peer','同業連帶擔保']])}<span class="sub">買方自備款（訂金＋簽約金＋開工款＋工程期款）</span>${seg2('down',Object.entries(DOWN).map(([k,v])=>[k,v[1]]))}`:''}`:''}
   ${d.phase!=='done'&&d.sold<d.n?`<span class="sub">開價</span>${seg2('pr',['-.05','0','.05'].map(k=>[k,PRICE[k][1]]))}`:''}
   ${tip('dv'+d.id,'這些選項的取捨',`<b>預售</b>：建照下來就開賣，施工期間買方繳自備款；<b>先建後售</b>：完工才賣，單價高 7%，但前面全靠自己和銀行的錢。<b>開發信託</b>：買方的錢進信託帳戶，依工程進度撥給你；<b>同業連帶擔保</b>：錢可以馬上用，但要找同業互保。<b>自備款</b>越低越好賣，施工期間收到的錢也越少，其餘交屋時付。開價低於行情好賣、高於行情難賣。`)}
-  ${d.phase==='ready'?`<div class="row">${btn('devStart',`開工<small>交給自家營造，內部合約約 ${W(Math.round(d.C/.92/1e4)*1e4)}</small>`,{dis:S.jobs.length>=S.crews})}</div>`:''}${j?btn('goJob','到工地看施工',{arg:j.id,o:1}):''}</div>`}
+  ${d.phase==='ready'?`<div class="row">${btn('devStart',`開工<small>交給自家營造，內部合約約 ${W(Math.round(d.C/.92/1e4)*1e4)}</small>`,{arg:d.id,dis:S.jobs.length>=S.crews})}</div>`:''}${j?btn('goJob','到工地看施工',{arg:j.id,o:1}):''}</div>`}
 function vLand(L){const open=S.lopen==L.id,R0=(S.devR??15)/100,c=landCalc(L,R0),g=RG[L.rg],busy=(S.devs||[]).filter(d=>d.phase!=='done').length>=devMax();
   if(!open)return btn('lopen',`<span class="jr"><b>${L.k==='jv'?'🤝':'🟫'} ${esc(L.nm)}</b><span>${g.n}・${L.k==='jv'?`建商分 ${pc(L.jv[0])}～${pc(L.jv[2])}`:`開價 ${W(L.ask)}`}・總銷約 ${W(L.St)}</span></span>`,{arg:L.id,o:1});
   const rg=(v,e)=>`${W(v*(1-e))} ～ ${W(v*(1+e))}`,prodSeg=`<div class="seg">${Object.entries(PROD).map(([k,p])=>btn('landSet',p.n,{arg:L.id+',prod,'+k,o:L.prod!==k})).join('')}</div><span class="sub">${PROD[L.prod].d}</span>`;
