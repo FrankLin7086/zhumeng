@@ -11,7 +11,7 @@ const rnd=w.Math.random;const mk1=(ty,price)=>{const j=E('genJob()');j.ty=ty;j.n
 const finish=p=>{for(let i=0;i<400&&S.jobs.includes(p);i++){if(p.wait)A.choose(p.id+',0');if(p.phase==='accept')A.accept(p.id+',all');if(S.cev)A.cev('0');g.advance(1);ok()}};
 const p1=mk1('pri_apt',4e7);p1.ev=[{at:5,done:false}];finish(p1);
 const a1=S.arch&&S.arch[0];chk(a1&&a1.n===p1.name&&a1.c==='house'&&a1.price===4e7,'完工自動建立工程履歷（案名、類別、金額）');
-chk(a1&&a1.tags.includes('公司的第一件工程')&&a1.tags.includes('第一件住宅工程'),'記下「第一次」：'+(a1&&a1.tags.join('、')));
+chk(a1&&(a1.tags.includes('公司的第一件工程')||a1.tags.includes('開張後的第一件工程'))&&a1.tags.includes('第一件住宅工程'),'記下「第一次」：'+(a1&&a1.tags.join('、')));
 chk(a1&&a1.story.length>=1,'施工期間發生的事有記下：'+(a1&&a1.story[0]));chk(a1&&a1.t!=null&&a1.days>0&&a1.pf!=null,'有完工日期、施工天數、毛利');
 const p2=mk1('pri_fac',8e7);p2.ev=[];finish(p2);const a2=S.arch[0];chk(a2.c==='fab'&&a2.tags.includes('第一件廠房與商辦工程')&&!a2.tags.includes('公司的第一件工程'),'第二件：廠房類別、第一件廠房');
 A.tab('home');E('dirty=true;render()');const gb=d.querySelector('svg g[data-a="arch1"]');chk(!!gb,'小鎮上的完工建築可以點');

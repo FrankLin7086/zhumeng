@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.25.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.26.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -550,6 +550,7 @@ function beginPlay(){
   S.cash=400000+S.tadj.cash+(perk('save')?80000:0);
   S.rep=30+S.tadj.rep+(perk('old')?8:0);
   if(S.origin)S.sk[ORIGIN[S.origin][1]]=1;
+  fuBegin();
   if(S.origin==='heir'){S.cash+=600000;S.rep+=8;S.ohx+=10000}
   if(S.origin==='exrival'){S.rep+=5;UPPER.forEach(n=>S.rel[n]=60)}
   if(perk('est'))S.sk.est=Math.min(3,S.sk.est+1);
@@ -911,7 +912,7 @@ function complete(p,note){if(p.own==='dev')return devComplete(p,note);
   {const l0=townLv();S.done++;S.total+=p.price;const l1=townLv();if(l1>l0)modal(`🏘️ ${TOWN[l1][1]}`,`<div class="scene">${townSVG().svg}</div><p class="story">${['','工寮旁邊多了幾間房子，有人開始在這裡開早餐店。','路燈亮了，街上開始有車。大家說這裡越來越像個樣子。','遠遠就看得到這裡的天際線。地圖上，這個地名的字變大了。','高架捷運從你蓋的大樓旁邊經過。你記得這裡以前是一片空地。','這座城市的每個街區，都有你公司的名字刻在竣工碑上。'][l1]}</p><p class="sub">你完工的工程讓這個地方從「${TOWN[l0][1]}」長成了「${TOWN[l1][1]}」。</p>`)}if(LANDMARK.includes(p.ty)&&p.price>=5e8)S.lmQ=Math.max(S.lmQ||0,q);if(LANDMARK.includes(p.ty)&&p.price>=5e8&&!S.lmOk){S.lmOk=true;log(`指標工程「${p.name}」完工！`)}
   const up=gainXp(q>=85?2:1)?'<p class="pos">累積了經驗，獲得 1 點專長點數（到「公司」分頁分配）。</p>':'';
   S.comp=(S.comp||[]).filter(c=>S.t-c.t<1800);S.comp.push({t:S.t,price:p.price,q,late,pub:p.own==='pub'});
-  const aid=archAdd(p,{q,pf:profit,late});fxParty(false);S.hist.unshift({n:p.name,price:p.price,profit,q});S.hist[0].aid=aid;if(S.hist.length>20)S.hist.length=20;
+  const aid=archAdd(p,{q,pf:profit,late});fxParty(false);S.hist.unshift({n:p.name,price:p.price,profit,q});S.hist[0].aid=aid;if(S.hist.length>20)S.hist.length=20;fuReferral();
   const wi={id:p.id,name:p.name,price:p.price,q,until:S.t+(p.own==='pub'?180:120),sub:p.own==='sub',own:p.own,hit:false};
   if(p.tk){S.tkDone=(S.tkDone||0)+1;relAdd(TKP[p.tk][0],q>=80?6:-4)}
   if(p.own==='pub'){S.pubDone=(S.pubDone||0)+1;const gb=Math.round(p.price*.03);
@@ -1114,20 +1115,11 @@ const GOAL2=()=>[['資本額達 360 萬並留 100 萬周轉金（可以找人增
 const GOAL=()=>[['現金達 130 萬（資本額 100 萬＋周轉金）',S.cash>=1300000],['信譽 45 以上',repN()>=45],['完成 6 件工程',S.done>=6],['沒有民間借款',privUsed()===0]];
 
 // ---------- 第一章 ----------
-const TUT=[
- null,
- {t:'第一張事件卡',x:s=>`你進了「不倒翁營造」當工地助理，跟著老師傅阿坤做外牆修繕。\n\n開工第三天，隔壁住戶衝到工地：「一大早就敲敲打打，我夜班才剛睡！」\n\n工地每天都有這種事。每個選擇都在換東西：錢、工期、品質、信譽。`,ch:[
-  {l:'買盒水果登門道歉（花一點錢）',r:'對方氣消了。花小錢換信譽，是最常見的一種交換。',f:s=>{s.tadj.rep+=1;s.tadj.cash-=5000}},
-  {l:'晚一小時開工（拖一點工期）',r:'沒人再抗議，但工期少了緩衝。拖過合約期限會被罰款。',f:s=>{}},
-  {l:'不理他（賭一把）',r:'他打了檢舉電話，停工兩天。有些選項是在賭運氣，專長可以提高勝算。',f:s=>{s.tadj.rep-=1}}]},
- {t:'做完不等於拿到錢',x:s=>`月底送估驗單：做了四成，請 72 萬，扣 5% 保留款，而且三十天後才入帳。工班的薪水這星期就要發。\n\n吳董為了周轉，用比行情低 12% 的價格搶案子，越做洞越大，最後向民間借錢。票期到的那天，他的電話打不通了。工地還有一面牆沒做完。`,ch:[
-  {l:'和阿坤師把工地收尾做完再走',r:'你們自掏腰包把最後一面牆做完。住戶和上包都記住了你。',f:s=>{s.tadj.rep+=4;s.tadj.cash-=30000}},
-  {l:'先顧自己，去討薪水',r:'你跑了幾趟勞工局，討回一部分薪水。',f:s=>{s.tadj.cash+=30000}}]},
- null
+const TUT=[null,'ch1',null
 ];
-function tutPick(i){const sc=TUT[S.tut],c=sc.ch[i];c.f(S);S.tutR=c.r;dirty=true}
-function tutNext(){S.tutR=null;S.tut++;dirty=true}
-function tutStart(o){const n=document.getElementById('pname').value.trim();if(!n){ioMsg='請先輸入名字。';dirty=true;return}ioMsg='';S.name=n.slice(0,8);S.origin=o;S.tut=1;dirty=true}
+function tutPick(i){if(S.tut===1)return ch1Pick(i);const sc=TUT[S.tut],c=sc.ch[i];c.f(S);S.tutR=c.r;dirty=true}
+function tutNext(){S.tutR=null;const c=S.c1;if(S.tut===1&&c&&c.st===0){c.st=1;dirty=true;return}if(S.tut===1&&c&&c.st===3)fuSettle(c.a+(c.b==='ref'?'2':'1'));S.tut++;dirty=true}
+function tutStart(o){const n=document.getElementById('pname').value.trim();if(!n){ioMsg='請先輸入名字。';dirty=true;return}ioMsg='';S.name=n.slice(0,8);S.origin=o;S.tut=1;S.c1={st:0};if(S.fuSkip){fuSettle('B2');S.tut=2}dirty=true}
 function betaWelcome(){if(M.betaSeen)return;M.betaSeen=VERSION;modal('歡迎來到《築夢人生》',`<p>這是一款以台灣營造業為背景的文字經營遊戲：從工程行一路做到甲等綜合營造業。</p><ul class="cl"><li>開著遊戲時約 20 秒 1 天；關掉後照慢速進行（現實 1 天約遊戲 1 個月）。</li><li>有事要你決定時，時間會暫停，到「小鎮」的待批示一件一件處理。</li><li>遇到問題或有想法，到「公司」分頁的<b>回報問題或心得</b>告訴開發者。</li></ul><p class="sub">目前是搶先版，會持續更新內容與數值。進度存在這台裝置裡，換裝置前請到「公司」分頁產生存檔碼。</p>`)}
 function tutFinish(){const f=document.getElementById('firm').value.trim();S.brand=(stripFirm(f)||S.name).slice(0,8);S.firm=S.brand+'工程行';S.firmSet=1;M.betaSeen=VERSION;beginPlay()}
 let fbOut='';
@@ -1162,8 +1154,9 @@ function vAbout(){return `<div class="card"><h2>關於</h2><div class="row" styl
 function splash(){try{if(window.__splashed)return;window.__splashed=1;const d=document.createElement('div');d.className='splash';d.innerHTML=`<div class="sp-in"><div class="sp-rule"></div><div class="sp-t">築夢人生</div><div class="sp-rule"></div><div class="sp-s">從工程行，一路做到甲等綜合營造業</div></div><div class="sp-by"><span>出品</span>${zhujiLogo(true,40)}</div>`;document.body.appendChild(d);const go=()=>{d.classList.add('out');setTimeout(()=>d.remove(),400)};d.addEventListener('click',go);setTimeout(go,1800)}catch(e){}}
 function vTut(){
   const i=S.tut;
-  if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).filter(([k,o])=>!o[3]||(M.ends||[]).length).map(([k,o])=>btn('tutStart',`${o[3]?'🆕 ':''}${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}${o[4]?'；'+o[4]:''}</small>`,{arg:k,o:1})).join('')}</div></div>`;
-  if(i===TUT.length-1)return `<div class="card">${(M.lives||[]).some(l=>/破產|倒閉/.test(l.end||''))?ill('ev_comeback','東山再起',1):''}<h2>自立門戶</h2><p class="story">阿坤師把工具箱放上你的機車：「你出來做，我跟你。」\n\n你去辦了商業登記。工程行只能做分包和私人小修繕；三年的施工經驗，是日後申請土木包工業的資格。</p><label for="firm">工程行的名字</label><input type="text" id="firm" maxlength="12" value="${esc(S.name)}工程行">${btn('tutFinish','開張')}</div>`;
+  if(i===1)return vCh1();
+  if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}${M.fuSeen?`<div class="alert">${btn('fuSkip',S.fuSkip?'☑ 沿用穩健開局，跳過福安街':'☐ 沿用穩健開局，跳過福安街',{o:1})}<span class="sub">走過一次福安街了。勾選後直接用「先做外帶＋轉介阿榮」的結果開張：開張現金 36 萬、阿月姨尾款 8 萬，保留阿月姨與阿榮的人情。</span></div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).filter(([k,o])=>!o[3]||(M.ends||[]).length).map(([k,o])=>btn('tutStart',`${o[3]?'🆕 ':''}${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}${o[4]?'；'+o[4]:''}</small>`,{arg:k,o:1})).join('')}</div></div>`;
+  if(i===TUT.length-1)return `<div class="card">${(M.lives||[]).some(l=>/破產|倒閉/.test(l.end||''))?ill('ev_comeback','東山再起',1):''}<h2>自立門戶</h2><p class="story">${S.fu?'福安街的兩間店都開了。你回到工程行，和阿坤師把招牌掛上去。':'阿坤師把工具箱放上你的機車：「你出來做，我跟你。」'}\n\n工程行只能做分包和私人小修繕；三年的施工經驗，是日後申請土木包工業的資格。</p><label for="firm">工程行的名字</label><input type="text" id="firm" maxlength="12" value="${esc(S.name)}工程行">${btn('tutFinish','開張')}</div>`;
   const sc=TUT[i];
   return `<div class="card"><span class="chip">第一章　${i} / ${TUT.length-2}</span><h2>${sc.t}</h2><p class="story">${sc.x(S)}</p>${S.tutR?`<div class="alert story">${S.tutR}</div>${btn('tutNext','繼續')}`:`<div class="stack">${sc.ch.map((c,k)=>btn('tutPick',c.l,{arg:k,o:1})).join('')}</div>`}</div>`;
 }
@@ -1211,7 +1204,7 @@ function townSVG(){
   s+=`<circle cx="322" cy="36" r="18" fill="#ffe08a"/><g fill="#fff" opacity=".9"><ellipse cx="70" cy="40" rx="30" ry="10"/><ellipse cx="92" cy="34" rx="20" ry="10"/><ellipse cx="220" cy="60" rx="24" ry="8"/></g>`;
   s+=townBack(W,G);
   s+=`<g transform="translate(300,${G})">${hqSVG(S.tier||0,false)}</g>`;
-  (S.hist||[]).slice(0,6).forEach((h,i)=>{const x=6+i*50,ga=h.aid!=null?` data-a="arch1" data-x="${h.aid}" style="cursor:pointer"`:'',hh=22+((h.price||0)>=5e8?70:(h.price||0)>=1e8?46:(h.price||0)>3e7?26:(h.price||0)>5e6?14:4),c=col[i%col.length];
+  (S.hist||[]).concat((S.arch||[]).filter(a=>a.pre).map(a=>({n:a.n,price:a.price,aid:a.aid}))).slice(0,6).forEach((h,i)=>{const x=6+i*50,ga=h.aid!=null?` data-a="arch1" data-x="${h.aid}" style="cursor:pointer"`:'',hh=22+((h.price||0)>=5e8?70:(h.price||0)>=1e8?46:(h.price||0)>3e7?26:(h.price||0)>5e6?14:4),c=col[i%col.length];
     s+=`<g opacity=".8"${ga}><rect x="${x}" y="${G-hh}" width="38" height="${hh}" fill="#fff8ea" stroke="#c9b48a"/><rect x="${x}" y="${G-hh-5}" width="38" height="6" fill="${c}"/>${Array.from({length:Math.max(2,Math.floor((hh-8)/12))},(_,r)=>r).map(r=>`<rect x="${x+7}" y="${G-hh+6+r*12}" width="7" height="6" fill="#9cc3d9"/><rect x="${x+24}" y="${G-hh+6+r*12}" width="7" height="6" fill="#9cc3d9"/>`).join('')}</g>`});
   [[14,G],[344,G],[180,G]].forEach(([tx,ty],i)=>{if(i===2&&S.jobs.length)return;s+=`<rect x="${tx-2}" y="${ty-14}" width="4" height="14" fill="#8b5e34"/><circle cx="${tx}" cy="${ty-20}" r="10" fill="#6ab04c"/>`});
   s+=`<rect x="0" y="${G}" width="${W}" height="26" fill="#9b9b9b"/><line x1="0" y1="${G+13}" x2="${W}" y2="${G+13}" stroke="#fff" stroke-width="3" stroke-dasharray="14 12"/>`;
@@ -1808,7 +1801,7 @@ function resDelay(p,d){const fee=Math.max(1e4,Math.round(p.price*.001/1e3)*1e3),
   return {fee,late,bill,int,tot:fee+late+bill+int}}
 function resOpts(c){const a=S.jobs.find(x=>x.id===c.a),b=S.jobs.find(x=>x.id===c.b);if(!a||!b)return null;
   const rent=Math.min(3e6,Math.max(5e4,Math.round(.002*(a.price+b.price)/1e4)*1e4)),dA=resDelay(a,c.da),dB=resDelay(b,c.db);
-  return {a,b,o:[{k:'a',cash:dB.fee,sc:dB.tot,d:dB,l:`先給「${a.name}」`,x:`「${b.name}」延後 ${c.db} 天`},{k:'b',cash:dA.fee,sc:dA.tot,d:dA,l:`先給「${b.name}」`,x:`「${a.name}」延後 ${c.da} 天`},{k:'rent',cash:rent,sc:rent,l:'緊急加調一台',x:'兩邊都照進度'}]}}
+  return {a,b,o:[{k:'a',cash:dB.fee,sc:dB.tot,d:dB,l:`先給「${a.name}」`,x:`「${b.name}」延後 ${c.db} 天`},{k:'b',cash:dA.fee,sc:dA.tot,d:dA,l:`先給「${b.name}」`,x:`「${a.name}」延後 ${c.da} 天`},{k:'rent',cash:rent,sc:rent,l:'緊急加調一台',x:'兩邊都照進度'}].concat(S.rongFavor?[{k:'rong',cash:0,sc:0,l:'打給阿榮，請他幫忙留班',x:'兩邊都照進度（用掉福安街那次人情）'}]:[])}}
 function resTick(dt){if(S.res){if(S.t>=S.res.exp)resPick(null,'late');return}
   if(S.t<(S.resNext??0))return;
   for(const [k,r] of Object.entries(RES)){if((S.tier||0)<r.tier)continue;const js=S.jobs.filter(p=>resOk(r,p));if(js.length<2||Math.random()>=dt/25)continue;
@@ -1819,14 +1812,14 @@ function resTick(dt){if(S.res){if(S.t>=S.res.exp)resPick(null,'late');return}
 function resPick(k,how){const c=S.res&&resOpts(S.res);if(!c){S.res=null;return}const r=RES[S.res.k];
   if(k==null)k=c.o.slice().sort((x,y)=>x.sc-y.sc)[0].k;const o=c.o.find(x=>x.k===k);
   const hold=(p,d,fee)=>{S.cash-=fee;p.extra+=fee;if((p.phase||'work')==='work'){p.phase='hold';p.until=S.t+d;p.holdWhy=`等${r.n}`;p.holdMsg=`${r.n}來了，「${p.name}」繼續施工。`;storyAdd(p,`${r.n}撞期，讓給別的工地，停工 ${d} 天`)}};
-  if(k==='a')hold(c.b,S.res.db,o.d.fee);else if(k==='b')hold(c.a,S.res.da,o.d.fee);else{const h=Math.round(o.cash/2);S.cash-=o.cash;c.a.extra+=h;c.b.extra+=o.cash-h;[c.a,c.b].forEach(p=>storyAdd(p,`${r.n}撞期，緊急加調一台`))}
+  if(k==='a')hold(c.b,S.res.db,o.d.fee);else if(k==='b')hold(c.a,S.res.da,o.d.fee);else if(k==='rong'){S.rongFavor=0;[c.a,c.b].forEach(p=>storyAdd(p,`${r.n}撞期，阿榮幫忙留班`))}else{const h=Math.round(o.cash/2);S.cash-=o.cash;c.a.extra+=h;c.b.extra+=o.cash-h;[c.a,c.b].forEach(p=>storyAdd(p,`${r.n}撞期，緊急加調一台`))}
   c.a.resT=c.b.resT=S.t;S.resNext=S.t+R(45,90);
   const m=`${how==='auto'?'🤖 工務主管處理':how==='late'?'🤖 老闆沒空，阿坤師先照最省的做':'你決定'}${r.n}撞期：${o.l}（${o.x}${o.cash?`，支出 ${W(o.cash)}`:''}）。`;
   if(how)autoNote(m);else log(m);S.res=null;dirty=true}
 function vRes(){const c=resOpts(S.res),r=RES[S.res.k];if(!c)return '';const row=p=>{const eta=etaDays(p),nx=(p.pays||[]).find(x=>!x.fired&&x.at>p.prog);return [esc(p.name),`${p.prog.toFixed(0)}%`,`${Math.round(p.deadline-S.t-eta)} 天`,p.own==='dev'?'交屋後（自建案）':nx?`${W(p.price*nx.pct)}（做到 ${nx.at}%）`:'—']};
   const A=row(c.a),B=row(c.b);
   return `${say('kun',`頭家，${r.who}剛剛打來，明天只能給我們一台${r.n}。兩邊都排好工班了，你看要先去哪邊？`)}<div class="kv"><span></span><span><b>${A[0]}</b>｜<b>${B[0]}</b></span><span>進度</span><span>${A[1]}｜${B[1]}</span><span>工期餘裕</span><span>${A[2]}｜${B[2]}</span><span>下一筆請款</span><span>${A[3]}｜${B[3]}</span></div>
-  <div class="stack">${c.o.map(o=>btn('resPick',`${o.l}<small>${o.x}${o.d?`；改期費 ${W(o.d.fee)}${o.d.late?`、逾期罰款多 ${W(o.d.late)}`:''}${o.d.bill?`、請款晚收的資金成本約 ${W(o.d.bill)}`:''}${o.d.int?`、多付融資利息約 ${W(o.d.int)}`:''}`:`；租金 ${W(o.cash)}`}</small>`,{arg:o.k,o:1})).join('')}</div><p class="sub">${Math.max(0,Math.ceil(S.res.exp-S.t))} 天內沒決定，阿坤師會先照影響最小的做。主管核決上限 ${W(pol().cap)}，兩個工地都有派駐人員時由工務主管處理。</p>`}
+  <div class="stack">${c.o.map(o=>btn('resPick',`${o.l}<small>${o.x}${o.d?`；改期費 ${W(o.d.fee)}${o.d.late?`、逾期罰款多 ${W(o.d.late)}`:''}${o.d.bill?`、請款晚收的資金成本約 ${W(o.d.bill)}`:''}${o.d.int?`、多付融資利息約 ${W(o.d.int)}`:''}`:o.k==='rong'?'':`；租金 ${W(o.cash)}`}</small>`,{arg:o.k,o:1})).join('')}</div><p class="sub">${Math.max(0,Math.ceil(S.res.exp-S.t))} 天內沒決定，阿坤師會先照影響最小的做。主管核決上限 ${W(pol().cap)}，兩個工地都有派駐人員時由工務主管處理。</p>`}
 
 // ===== 自建自售專屬事件（v1.23.0）=====
 // 不暫停時間；10 天內沒決定，小美照預設選項處理
@@ -1882,7 +1875,7 @@ function devEvBody(d){const e=DEVEV.find(y=>y.id===d.ev.id);return `${say(/銷|�
 
 // ===== 插畫素材（v1.23.0）：圖檔放在 img/，檔名列在 IMGS 才會載入；沒有的就用原本的向量圖 =====
 // 第一批 25 張（ChatGPT 協助，v0.1，2026-12-21）；IMGPOS 是 390×156 橫幅的裁切位置
-const IMGPOS={"ch1_fuan_01": "50% 34%", "ch1_fuan_02": "50% 64%", "ch1_fuan_03": "50% 26%", "ch1_fuan_04": "50% 68%", "scene_t1": "50% 61%", "scene_staff1": "50% 24%", "scene_t2": "50% 51%", "scene_t3": "50% 81%", "scene_t4": "50% 46%", "scene_done6": "50% 68%", "ev_win": "50% 4%", "ev_crisis": "50% 63%", "ev_bust": "50% 88%", "ev_comeback": "50% 27%", "bld_house": "50% 73%", "bld_pub": "50% 82%", "bld_school": "50% 69%", "bld_hosp": "50% 73%", "bld_fab": "50% 46%", "bld_mrt": "50% 43%", "end_retire": "50% 42%", "end_heir": "50% 19%", "end_ipo": "50% 44%", "end_award": "50% 31%", "end_city": "50% 63%"};
+const IMGPOS={"ch1_leave":"50% 29%","ch1_fuan_02a":"50% 26%","ch1_fuan_03b":"50% 26%","ch1_pharm":"50% 20%","end_fuan":"50% 40%","ch1_fuan_01": "50% 34%", "ch1_fuan_02": "50% 64%", "ch1_fuan_03": "50% 26%", "ch1_fuan_04": "50% 68%", "scene_t1": "50% 61%", "scene_staff1": "50% 24%", "scene_t2": "50% 51%", "scene_t3": "50% 81%", "scene_t4": "50% 46%", "scene_done6": "50% 68%", "ev_win": "50% 4%", "ev_crisis": "50% 63%", "ev_bust": "50% 88%", "ev_comeback": "50% 27%", "bld_house": "50% 73%", "bld_pub": "50% 82%", "bld_school": "50% 69%", "bld_hosp": "50% 73%", "bld_fab": "50% 46%", "bld_mrt": "50% 43%", "end_retire": "50% 42%", "end_heir": "50% 19%", "end_ipo": "50% 44%", "end_award": "50% 31%", "end_city": "50% 63%"};
 const IMGS=Object.keys(IMGPOS);
 const ill=(k,alt,bn)=>IMGS.includes(k)?`<img class="ill${bn?' bn':''}" src="img/${k}.webp" alt="${esc(alt||'')}" loading="lazy" decoding="async"${bn?` style="object-position:${IMGPOS[k]}"`:''} onerror="this.remove()">`:'';
 const BLDART={pri_house:'bld_house',pri_apt:'bld_house',pri_town:'bld_house',dev_apt:'bld_house',pri_renov:'bld_house',pub_road:'bld_pub',pub_widen:'bld_pub',pub_ditch:'bld_pub',sub_road:'bld_pub',pub_school:'bld_school',pub_hosp:'bld_hosp',pri_fab:'bld_fab',pri_fac:'bld_fab',pri_office:'bld_fab',pub_mrt:'bld_mrt'};
@@ -1896,8 +1889,8 @@ const ymOf=t=>`第 ${Math.floor(t/360)+1} 年 ${Math.floor(t%360/30)+1} 月`;
 function storyAdd(p,s){(p.story=p.story||[]).push(s);if(p.story.length>8)p.story.splice(1,1)}
 // 完工時建檔：日期、金額、工地主任、品質、毛利、施工期間的事、各種「第一次」
 function archAdd(p,o){S.arch=S.arch||[];const A=S.arch,c=catOf(p.ty),os=onSite(p),pri=['site','field','qc','safe'],boss=os.slice().sort((a,b)=>pri.indexOf(a.k)-pri.indexOf(b.k))[0];
-  const tags=[];if(!A.length)tags.push('公司的第一件工程');if(c!=='repair'&&!A.some(a=>a.c===c))tags.push(`第一件${ACAT[c][1]}工程`);
-  if(o.q>=90&&!A.some(a=>a.q>=90))tags.push('第一次品質 90 分以上');if(A.length>=3&&p.price>Math.max(...A.map(a=>a.price)))tags.push('公司至今最大的工程');
+  const tags=[];if(!A.some(a=>!a.pre))tags.push(A.length?'開張後的第一件工程':'公司的第一件工程');if(c!=='repair'&&!A.some(a=>a.c===c))tags.push(`第一件${ACAT[c][1]}工程`);
+  if(o.q>=90&&!A.some(a=>a.q>=90))tags.push('第一次品質 90 分以上');if(A.filter(a=>!a.pre).length>=3&&p.price>Math.max(...A.map(a=>a.price)))tags.push('公司至今最大的工程');
   if(p.own==='pub'&&!A.some(a=>a.own==='pub'))tags.push('第一件公共工程');if(p.tk&&!A.some(a=>a.tk))tags.push('第一件統包工程');if(p.own==='dev'&&!A.some(a=>a.own==='dev'))tags.push('第一個自建案');
   const e={aid:S.nid++,n:p.name,ty:p.ty,c,own:p.own,tk:!!p.tk,who:p.who||'',price:p.price,t:S.t,days:Math.round(S.t-(p.t0??S.t)),q:o.q,pf:o.pf??null,late:o.late||0,boss:boss?`${boss.nm||''}（${ROLE[boss.k].n}）`:(S.bossAt===p.id?'老闆親自坐鎮':''),story:(p.story||[]).slice(),tags,firm:S.firm};
   A.unshift(e);if(A.length>240){const i=A.map((a,j)=>[a,j]).reverse().find(([a])=>!a.tags.length&&a.price<1e8);if(i)A.splice(i[1],1);else A.pop()}
@@ -1905,21 +1898,54 @@ function archAdd(p,o){S.arch=S.arch||[];const A=S.arch,c=catOf(p.ty),os=onSite(p
 // 交棒或破產時，把代表作留給下一段人生
 function archLegacy(end){const A=(S.arch||[]).filter(a=>a.tags.length||a.price>=1e8).sort((a,b)=>b.price-a.price).slice(0,8);if(!A.length)return;
   M.legacy=(M.legacy||[]).concat(A.map(a=>({...a,life:M.life||1,firm:S.firm,end}))).slice(-40)}
-function archLine(a,L){return `<button class="arow" data-a="arch1" data-x="${L?'L':''}${a.aid}"><span class="aic">${ACAT[a.c][0]}</span><span class="ar"><b>${esc(a.n)}</b><small>${a.t!=null?ymOf(a.t)+'完工・':''}${W(a.price)}・品質 ${a.q}${a.tags.length?`・<span class="pos">${esc(a.tags[0])}</span>`:''}</small></span></button>`}
+function archLine(a,L){return `<button class="arow" data-a="arch1" data-x="${L?'L':''}${a.aid}"><span class="aic">${ACAT[a.c][0]}</span><span class="ar"><b>${esc(a.n)}</b><small>${a.t!=null?(a.t<0?'開張前・':ymOf(a.t)+'完工・'):''}${W(a.price)}・品質 ${a.q}${a.tags.length?`・<span class="pos">${esc(a.tags[0])}</span>`:''}</small></span></button>`}
 function vArch(){const A=S.arch||[],cnt=k=>A.filter(a=>a.c===k).length,L=M.legacy||[];
   return `<div class="gl acat">${Object.entries(ACAT).map(([k,[ic,n]])=>`<span class="${cnt(k)?'pos':''}">${cnt(k)?ic:'？'} ${n} <b>${cnt(k)}</b></span>`).join('')}</div>
-  ${A.length?`<div class="stack">${A.slice(0,S.archN||20).map(archLine).join('')}</div>${A.length>(S.archN||20)?btn('archMore',`再看 20 件（共 ${A.length} 件）`,{o:1}):''}`:'<p class="sub">完工的工程會記在這裡。點小鎮上的建築，也能看到它的履歷。</p>'}
+  ${A.length?`<div class="stack">${A.slice(0,S.archN||20).map(a=>archLine(a,false)).join('')}</div>${A.length>(S.archN||20)?btn('archMore',`再看 20 件（共 ${A.length} 件）`,{o:1}):''}`:'<p class="sub">完工的工程會記在這裡。點小鎮上的建築，也能看到它的履歷。</p>'}
   ${L.length?`<h3>前幾段人生留下的作品</h3><div class="stack">${L.slice().reverse().slice(0,10).map(a=>archLine(a,1)).join('')}</div>`:''}`}
-function vArch1(a){const img=BLDART[a.ty]?ill(BLDART[a.ty],ACAT[a.c][1]):'';
+function vArch1(a){const img=a.img?ill(a.img,a.n):BLDART[a.ty]?ill(BLDART[a.ty],ACAT[a.c][1]):'';
   return `${img}<h3>${ACAT[a.c][0]} ${esc(a.n)}</h3>${a.tags.length?`<div class="gl">${a.tags.map(t=>`<span class="pos">🏅 ${esc(t)}</span>`).join('')}</div>`:''}
-  <div class="kv">${a.t!=null?`<span>完工</span><span>${ymOf(a.t)}${a.days?`（施工 ${a.days} 天）`:''}</span>`:''}${a.who?`<span>業主</span><span>${esc(a.who)}</span>`:''}<span>工程金額</span><span>${W(a.price)}</span>${a.boss?`<span>工地負責人</span><span>${esc(a.boss)}</span>`:''}<span>完工品質</span><span>${a.q} 分</span>${a.pf!=null?`<span>工程毛利</span><span class="${a.pf>=0?'pos':'neg'}">${W(a.pf)}</span>`:''}${a.late?`<span>逾期</span><span class="neg">${a.late} 天</span>`:''}${a.life?`<span>承造</span><span>第 ${a.life} 段人生・${esc(a.firm||'')}</span>`:''}</div>
+  <div class="kv">${a.t!=null?`<span>完工</span><span>${a.t<0?'開張前那一週':ymOf(a.t)}${a.days?`（施工 ${a.days} 天）`:''}</span>`:''}${a.who?`<span>業主</span><span>${esc(a.who)}</span>`:''}<span>工程金額</span><span>${W(a.price)}</span>${a.boss?`<span>工地負責人</span><span>${esc(a.boss)}</span>`:''}<span>完工品質</span><span>${a.q} 分</span>${a.pf!=null?`<span>工程毛利</span><span class="${a.pf>=0?'pos':'neg'}">${W(a.pf)}</span>`:''}${a.late?`<span>逾期</span><span class="neg">${a.late} 天</span>`:''}${a.life?`<span>承造</span><span>第 ${a.life} 段人生・${esc(a.firm||'')}</span>`:''}</div>
   ${a.story&&a.story.length?`<p class="sub">施工期間</p><ul class="cl">${a.story.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:a.old?'<p class="sub">（較早的工程，當時還沒有留下施工紀錄）</p>':'<p class="sub">施工很順利，沒有什麼特別的事。</p>'}
   ${btn('archList','← 工程履歷',{o:1})}`}
 const archFind=(x,L)=>(L?(M.legacy||[]):(S.arch||[])).find(a=>a.aid==x);
 
+// ===== 第一章「福安街」（v1.26.0，劇本：築夢人生-第一章劇本 v0.1；ChatGPT 福安街提案）=====
+// 劇情時間一週，不走遊戲時鐘。結果帶進正式遊戲：現金、尾款應收、工程履歷、阿榮與阿月姨的人情
+const FU_OUT={A1:{cash:4,due:16,pf:8,t:'櫃台都交了，口袋剩四萬。',who:'mei',say:'兩間都驗收了。藥局錢到了，阿月姨那筆還要等。',rows:[['早餐店實收扣掉工料','8 − 18 ＝ −10'],['藥局實收扣掉工料','8 − 6 ＝ +2']],tip:'少賺 1 萬換來 4 萬備料款，阿坤師才接得下這張急單。週三付完工料，連一筆臨時運費都得先想辦法。下次記得先談訂金。'},
+ A2:{cash:2,due:16,pf:6,t:'兩萬現金，還有一個人情。',who:'rong',say:'藥局那個櫃台我裝好了。你下次缺人，先打給我。',rows:[['早餐店實收扣掉工料','8 − 18 ＝ −10'],['藥局','轉介，沒有收支']],tip:'週三阿坤師就能轉場。下一件要先談訂金。阿榮答應優先留班一次，調班能省時間，工錢還是要付。'},
+ B1:{cash:9,due:8,pf:5,t:'兩間店都開了，工錢剛好付清。',who:'ayue',say:'你們師傅六點就來拿蛋餅，還說他是來驗收的啦！',rows:[['早餐店實收扣掉工料','16 − 20 ＝ −4'],['藥局實收扣掉工料及調班費','9 − 8 ＝ +1']],tip:'週一外帶窗準時開，阿榮週三也把藥局櫃台裝好了。週四現金一度見底，週五藥局付清，你才有錢接下一案。'},
+ B2:{cash:8,due:8,pf:4,t:'三十份蛋餅，一份沒少。',who:'ayue',say:'我姊還打來問要不要救場。我說，不用了啦！',rows:[['早餐店實收扣掉工料','16 − 20 ＝ −4'],['藥局','轉介，沒有收支']],tip:'外帶窗保住了這批訂單。週五你有一班人和 8 萬能調度。阿榮接下藥局，答應下次優先留班一次，仍按行情計費。'}};
+const FU_NM={A1:'全店施工＋自己接',A2:'全店施工＋轉介',B1:'先做外帶＋找支援',B2:'先做外帶＋轉介'},FU_LOW={A1:0,A2:2,B1:0,B2:8};
+const sayFu=(k,t)=>k==='rong'?say('rong',t,'工班老闆・阿榮'):k==='ayue'?say('ayue',t,'阿月姨'):say(k,t);
+const fuStat=a=>`<div class="kv fu3">${a.map(([k,v])=>`<span>${k}</span><span><b>${v}</b></span>`).join('')}</div>`;
+function vCh1(){const c=S.c1=S.c1||{st:0},key=c.a&&c.b?c.a+(c.b==='self'||c.b==='help'?'1':'2'):null,pos=k=>ill(k,'',1).replace(/object-position:[^"]*/,'object-position:50% 26%');
+  if(c.st===0)return `<div class="card">${ill('ch1_leave','離開不倒翁營造',1)}<span class="chip">第一章　福安街</span><h2>工具箱放上後座</h2><p class="story">你在「不倒翁營造」當了三年工地助理，跟著阿坤師做外牆、做防水。吳董為了周轉，用低於行情一成多的價格搶案子，越做洞越大。月底，薪水發不出來了。\n\n收拾工具那天，阿坤師把磨掉漆的舊工具箱放上你的機車後座：「你出來做，我跟你。」\n\n你辦了工程行的商業登記。第一通電話，是福安街 17 號的阿月姨打來的。</p>${say('mei','老闆，公司有四十萬，我先留二十八萬當開張準備金。這星期，工地能動用的是十二萬。')}${btn('tutNext','去福安街')}</div>`;
+  if(c.st===1)return `<div class="card">${pos('ch1_fuan_01')}<span class="chip">週五 16:00・第一幕　接案</span><p class="sub">福安街 17 號／阿月早餐店整修</p><h2>「禮拜一六點，能賣早餐嗎？」</h2><p class="story">阿月姨指著鐵板：「孩子開學，我有三十份蛋餅的單。要是來不及，我今晚就把單轉給我姊。」\n\n你剛開工程行，只有阿坤師這一班。兩個做法都能簽。</p>${fuStat([['手上現金','12 萬'],['合約總額','24 萬'],['簽約先收','8 萬']])}<div class="stack">${btn('tutPick','A　週二整間交給妳，這次先轉單<small>停業一次做完。成本 18 萬，預估毛利 6 萬。週三能轉場，尾款 16 萬要等驗收後 7 天。</small>',{arg:0,o:1})}${btn('tutPick','B　週一先賣外帶，週四再開內用<small>分區隔離施工。成本 20 萬，預估毛利 4 萬。開窗再收 8 萬，尾款 8 萬等全店驗收後 7 天。</small>',{arg:1,o:1})}</div><p class="sub">這一章只算這兩件工程的收支，還沒扣公司管銷。</p></div>`;
+  if(c.st===2){const A=c.a==='A',ph='<p>隔壁藥局來電：<b>週三一定要裝好新櫃台。</b>開價 9 萬，週五付清；週三開工要先付 6 萬工料。</p>';
+    return `<div class="card">${pos(A?'ch1_fuan_02a':'ch1_fuan_02')}<span class="chip">週日 18:00・第二幕　調度</span><p class="sub">你離開後／阿坤師的工地回報</p><h2>${A?'「週三我有空，錢夠嗎？」':'「錢夠了，可是誰去做？」'}</h2><p class="story">${A?'阿月姨把訂單轉給姊姊了。檯面已裝好，週二能交店。簽約收了 8 萬，這兩天花了 10 萬，週二還要付 8 萬。':'外帶區已隔好，試水試電都過了，明早開窗就收 8 萬。已收訂金 8 萬、花了 10 萬，週四交店再付 10 萬工料。'}</p>${fuStat(A?[['現在現金','10 萬'],['交店後現金','2 萬'],['工班可轉場','週三']]:[['現在現金','10 萬'],['交店後現金','8 萬'],['工班可轉場','週五']])}${ph}
+    <div class="stack">${A?btn('tutPick','1　讓價 1 萬，換 4 萬備料款<small>藥局改付 8 萬，週三先收 4 萬再付工料。這案賺 2 萬，週三付完錢手上剛好歸零。</small>',{arg:0,o:1}):btn('tutPick','1　請阿榮帶一班來支援<small>另付 2 萬調班費，週三合計付 8 萬。這案賺 1 萬，週四付清早餐店成本後現金歸零。</small>',{arg:0,o:1})}${btn('tutPick','2　把藥局介紹給阿榮<small>不收介紹費，保留手上的周轉金。阿榮說，下次你兩個工地撞期，他會先幫你留班。</small>',{arg:1,o:1})}</div><p class="sub">只算這兩案的收支。手上若少了 1 萬，哪天會付不出工錢？</p></div>`}
+  const o=FU_OUT[key],self=c.b!=='ref';
+  return `<div class="card">${pos(c.a==='A'?'ch1_fuan_03':'ch1_fuan_03b')}<span class="chip">週五 09:00・第三幕　收工</span><h2>${o.t}</h2>${sayFu(o.who,o.say)}${fuStat([['週五現金',o.cash+' 萬'],['還沒收到',o.due+' 萬'],[self?'兩案合計毛利':'早餐店毛利',o.pf+' 萬']])}
+  <p class="sub">小美的對帳單（萬元）</p><div class="kv"><span>帶來的現金</span><span>12</span>${o.rows.map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('')}<span><b>尾款收齊後</b></span><span><b>${o.cash+o.due}</b></span></div><p class="story">${o.tip}</p>
+  ${tip('fucmp','另外三種走法',`<div class="kv fu4"><span>走法</span><span>毛利・週五現金・待收・最低</span>${Object.keys(FU_OUT).map(k=>`<span>${k===key?'👉 ':''}${FU_NM[k]}</span><span>${FU_OUT[k].pf}・${FU_OUT[k].cash}・${FU_OUT[k].due}・${FU_LOW[k]}</span>`).join('')}</div><p class="sub">賺得最多的，週五錢最多嗎？週五現金＋尾款＝起始的 12 萬＋工程毛利。「最低」是這一週手頭現金最少的時候。</p>`)}
+  ${btn('tutNext','回工程行，掛上招牌')}</div>`}
+function ch1Pick(i){const c=S.c1;if(c.st===1){c.a=i?'B':'A';c.st=2}else if(c.st===2){c.b=i?'ref':c.a==='A'?'self':'help';c.st=3}dirty=true}
+// 結算：開張現金＝40 萬－12 萬＋週五現金；尾款成為應收款；只結一次
+function fuSettle(key){if(S.fuDone)return;S.fuDone=1;const o=FU_OUT[key];S.fu={k:key,a:key[0],b:key[1]==='1'?(key[0]==='A'?'self':'help'):'ref'};S.tadj.cash+=(o.cash-12)*1e4;
+  S.rongFavor=S.fu.b==='ref'?1:0;S.ayueRef=S.fu.a==='B'?1:0;M.fuSeen=1}
+function fuBegin(){if(!S.fu)return;const k=S.fu.k,o=FU_OUT[k],A=S.fu.a==='A';
+  S.recv.push({id:S.nid++,amt:o.due*1e4,label:'阿月早餐店整修 尾款',due:7,term:0});
+  S.arch=S.arch||[];const add=e=>S.arch.unshift({aid:S.nid++,c:'repair',own:'pri',t:-5,late:0,pre:1,firm:S.firm,...e});
+  add({n:'阿月早餐店整修',ty:'deco',who:'阿月姨',price:24e4,days:A?4:6,q:A?86:84,pf:(A?6:4)*1e4,boss:'阿坤師',img:A?'ch1_fuan_03':'ch1_fuan_03b',story:[A?'停業一次做完，訂單先轉給姊姊':'分區隔離施工，週一先開外帶窗',A?'週二交店':'三十份蛋餅一份沒少'],tags:['創業第一案']});
+  if(S.fu.b!=='ref')add({n:'福安藥局櫃台',ty:'deco',who:'福安藥局',price:(A?8:9)*1e4,days:2,q:85,pf:(A?2:1)*1e4,boss:A?'阿坤師':'阿榮（支援）',img:'ch1_pharm',story:[A?'讓價 1 萬，換 4 萬備料款':'請阿榮帶一班來支援，另付 2 萬調班費'],tags:[]});
+  log(`福安街的第一週結束：開張現金 ${W(S.cash)}，阿月姨的尾款 ${W(o.due*1e4)} 約 7 天後入帳。`)}
+// 阿月姨介紹的案子（保住她訂單的路線，開張後完成第一件時出現一次）
+function fuReferral(){if(S.ayueRef!==1||(S.tier||0)>0||(S.done||0)<1||!S.mkt)return;const j=genJob();if(!j||TYPES[j.ty].own==='pub')return;S.ayueRef=2;j.name='阿月姨介紹・'+j.name;j.who='阿月姨的老客人';S.mkt.unshift(j);log('阿月姨介紹了一位老客人，案子在「接案」。');dirty=true}
+
 const ACT={
  ltab:x=>{S.ltab=x;window.scrollTo(0,0)},
- resPick:x=>resPick(x),
+ resPick:x=>resPick(x),fuSkip:()=>{S.fuSkip=!S.fuSkip},
  arch1:x=>{x=String(x);const L=x[0]==='L',a=archFind(L?x.slice(1):x,L);if(!a)return;S.modals=S.modals.filter(m=>!m.arch);S.modals.unshift({title:'工程履歷',body:vArch1(a),arch:1})},
  archList:()=>{S.modals=S.modals.filter(m=>!m.arch);S.modals.unshift({title:'🏛️ 工程履歷',body:vArch(),arch:1})},archMore:()=>{S.archN=(S.archN||20)+20;ACT.archList()},devEv:x=>devEvPick(x),
  devSetup,landSet,landScout,landNego,landPass,landBuy,landJV,devOpt,devStart,lopen:x=>{S.lopen=S.lopen==x?null:+x},mtab:x=>{S.mtab=x;window.scrollTo(0,0)},

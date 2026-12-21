@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..');const dom=new JSDOM(fs.readFileSync(process
 const w=dom.window,d=w.document,g=w.__g,A=g.ACT,E=x=>w.eval(x);w.scrollTo=()=>{};const ok=()=>{let n=0;while(g.S.modals.length&&n++<30)A.ok()};
 let fail=0;const chk=(c,m)=>{console.log((c?'✅ ':'❌ ')+m);if(!c)fail++};
 const click=(q,i=0)=>{const b=[...d.querySelectorAll(q)].filter(x=>!x.disabled)[i];if(b)b.click();return !!b};
-const IM=E('IMGS');chk(IM.length===25,'登記 25 張插畫');
+const IM=E('IMGS');chk(IM.length===30,'登記 30 張插畫');
 const miss=IM.filter(k=>!fs.existsSync(path.join(root,'img',k+'.webp')));chk(!miss.length,'每張都有檔案'+(miss.length?'：缺 '+miss:''));
 const big=IM.filter(k=>fs.existsSync(path.join(root,'img',k+'.webp'))&&fs.statSync(path.join(root,'img',k+'.webp')).size>150000);chk(!big.length,'每張 150KB 以內');
 chk(/object-position:50% 64%/.test(E("ill('ch1_fuan_02','x',1)")),'橫幅套用裁切位置');chk(E("ill('nope','x')")==='','沒登記的圖不產生請求');
