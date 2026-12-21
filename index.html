@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.3';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.27.4';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -201,7 +201,7 @@ const SK={bargain:['議價','材料與分包成本降低'],fin:['財務','借款
  law:['法規','合約糾紛、許可、展延較有利'],doc:['文書','請款較少退件，紀錄完整度起點較高'],lead:['帶人','工班較不會被挖角，現場人員效率較高'],net:['人脈','上包交情累積較快，銀行額度較高']};
 const SKC=[['經營',['bargain','fin','biz','pr']],['工程',['est','site','safety','qc']],['行政',['law','doc']],['人',['lead','net']]];
 const SKCAP=[3,4,6,8,10],skCap=()=>SKCAP[S.tier||0],skCost=l=>l<3?1:l<6?2:3;
-const ORIGIN={master:['工地師傅','site','從小跟著爸爸跑工地，手上功夫紮實。'],sales:['業務','pr','嘴甜腿勤，誰都聊得起來。'],acct:['會計','fin','看得懂報表，也看得懂老闆的臉色。'],civil:['土木系畢業','est','圖說和數量計算難不倒你。'],
+const ORIGIN={master:['工地師傅','site','從小跟著爸爸跑工地，手上功夫紮實。'],sales:['業務','pr','嘴甜腿勤，誰都聊得起來。'],acct:['會計','fin','看得懂報表，也看得懂老闆的臉色。'],civil:['土木系畢業','est','圖說和數量計算難不倒你。'],arch:['建築系畢業','biz','學過設計、法規和建照流程；業主看得懂你畫的圖，私人案比較談得成。'],
  heir:['營造廠二代','fin','爸爸把公司的名聲和一筆錢交給你，也把一群老臣交給你。',1,'起始資金 +60 萬、信譽 +8；每月管銷 +1 萬'],
  exrival:['從鐵算盤出來的人','bargain','在金少東手下做了八年，你知道低價搶標是怎麼賠錢的。',1,'起始信譽 +5；四家上包交情從「熟」開始；多 1 點專長點數']};
 const ENDS=['📈 資本市場的模範生','🔥 浴火重生','🏅 金質獎常勝軍','🏯 獨資的百年老店','🤝 眾人的集團','🏗️ 白手起家的營造集團'];
@@ -570,6 +570,11 @@ const sById=id=>(S.staff||[]).find(f=>f.id===id), onSite=p=>(p.st||[]).map(sById
 const freeStaff=()=>(S.staff||[]).filter(f=>ROLE[f.k].site&&!busy(f)), qcLoad=f=>S.jobs.filter(p=>p.qcBy===f.id).length;
 const jobWorkers=p=>Math.round(3+Math.min(p.price,3e7)/6e5+Math.max(0,p.price-3e7)/3e6), workers=()=>S.jobs.filter(p=>p.phase!=='proc').reduce((a,p)=>a+jobWorkers(p),0), actsQC=f=>S.jobs.some(p=>p.qcBy===f.id), isSafe=f=>f.k==='safe'&&!actsQC(f), safeN=()=>(S.staff||[]).filter(isSafe).length, hasSafe=()=>safeN()>0;
 // 人數上限＝工班組數 × 每組可配的人（工程行與土木包工業 3、丙等 4、乙等 6、甲等 10）；大案建議派駐 5～8 人，甲等 10 個工地約需 60～90 人
+// 員工姓名：先用 30 個暱稱，用完改用全名（25 姓 × 40 名），不再出現數字
+const NICK=['阿凱','小陳','阿明','小林','阿芳','小黃','阿偉','佩珊','志成','雅婷','俊宏','怡君','建志','淑芬','家豪','美玲','阿國','小芸','柏翰','宜蓁','冠宇','詩涵','阿德','小慧','承恩','品妤','阿龍','欣怡','宗翰','雅雯'];
+const SURN='陳林黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴徐周葉蘇莊呂'.split(''),GIVEN=['志明','俊傑','建宏','家瑋','宗憲','冠廷','承翰','彥廷','柏宇','育誠','文傑','信宏','世豪','耀中','正雄','國華','雅琪','怡婷','佳穎','欣妤','詩婷','郁婷','宜庭','思妤','靜怡','惠雯','淑惠','美君','麗華','秀琴','婉婷','芷涵','品妍','筱涵','于婷','子晴','明哲','振宇','嘉宏','聖文'];
+function staffNm(){const used=new Set((S.staff||[]).map(f=>f.nm)),n=NICK.filter(x=>!used.has(x));if(n.length)return pick(n);
+  for(let k=0;k<60;k++){const x=pick(SURN)+pick(GIVEN);if(!used.has(x))return x}for(const a of SURN)for(const b of GIVEN)if(!used.has(a+b))return a+b;return '新人'+S.nid}
 const STAFF_PER=[3,3,4,6,10],staffCap=()=>S.crews*STAFF_PER[Math.min(4,S.tier||0)];
 const recStaff=p=>p.price<3000000?0:p.price<=7200000?1:p.price<=27000000?2:p.price<=9e7?3:p.price<=3e8?5:8, shortOf=p=>Math.max(0,recStaff(p)-onSite(p).length-(S.bossAt===p.id?1:0));
 const needQC=p=>p.own==='pub'&&p.price>=1500000;
@@ -2016,7 +2021,7 @@ const ACT={
  extend:x=>extend(+x),
  choose:x=>{const[a,b]=x.split(',');choose(+a,+b)},
  hireK:k=>{S.hireK=k||null},
- hireS:x=>{const[k,e]=x.split(',');const r=ROLE[k];if(!r||r.tier>(S.tier||0)||(S.staff||[]).length>=staffCap())return;S.staff=S.staff||[];S.staff.push({id:S.nid++,k,e:+e,y:EXP[+e][1],t0:S.t,hired:S.t,cert:k==='qc',nm:(()=>{const all=['阿凱','小陳','阿明','小林','阿芳','小黃','阿偉','佩珊','志成','雅婷','俊宏','怡君','建志','淑芬','家豪','美玲','阿國','小芸','柏翰','宜蓁','冠宇','詩涵','阿德','小慧','承恩','品妤','阿龍','欣怡','宗翰','雅雯'],used=new Set(S.staff.map(f=>f.nm)),free=all.filter(n=>!used.has(n));return free.length?pick(free):pick(all)+(S.staff.length+1)})()});S.hireK=null;log(`聘請一位${EXP[+e][0]}${r.n}，月薪 ${W(r.sal[+e])}。`)},
+ hireS:x=>{const[k,e]=x.split(',');const r=ROLE[k];if(!r||r.tier>(S.tier||0)||(S.staff||[]).length>=staffCap())return;S.staff=S.staff||[];S.staff.push({id:S.nid++,k,e:+e,y:EXP[+e][1],t0:S.t,hired:S.t,cert:k==='qc',nm:staffNm()});S.hireK=null;log(`聘請一位${EXP[+e][0]}${r.n}，月薪 ${W(r.sal[+e])}。`)},
  fireS:x=>{S.staff=(S.staff||[]).filter(f=>f.id!==+x);S.jobs.forEach(p=>{p.st=(p.st||[]).filter(i=>i!==+x);if(p.qcBy===+x)p.qcBy=null});log('解聘一位人員。')},
  assign:x=>{const[a,b]=x.split(',').map(Number);const p=S.jobs.find(j=>j.id===a);if(!p)return;p.st=p.st||[];if(b<0){p.st=p.st.filter(i=>i!==-b);if(p.qcBy===-b&&sById(-b).k!=='qc')p.qcBy=null;return}if(freeStaff().some(f=>f.id===b))p.st.push(b)},
  setQC:x=>{const[a,b]=x.split(',').map(Number);const p=S.jobs.find(j=>j.id===a);if(!p)return;if(b===-1){if(p.price<2e7&&S.bossQC&&bossQcLoad()<2)p.qcBy=-1;return}if(qcCands(p).some(f=>f.id===b))p.qcBy=b},
@@ -2101,6 +2106,7 @@ function tick(){
 function fixSubFlags(){const own=id=>{const j=S.jobs.find(x=>x.id===id)||S.warr.find(x=>x.id===id);return j?(j.own||(j.sub?'sub':'other')):null};
   [...(S.recv||[]),...(S.claims||[])].forEach(r=>{if(r.sub&&r.pid!=null){const o=own(r.pid);if(o&&o!=='sub'){r.sub=false;if(o==='pub')r.pub=true}}})}
 function migrate(){
+  if(S&&S.staff)S.staff.forEach(f=>{if(/\d/.test(f.nm||''))f.nm=staffNm()});
   if(S&&S.phase==='play'&&S.arch&&!S.cnt){S.cnt={cat:{},units:0,mgr:0};S.arch.forEach(a=>{if(!a.pre)S.cnt.cat[a.c]=(S.cnt.cat[a.c]||0)+1})}
   // v1.25.0：舊存檔用完工紀錄補建工程履歷（沒有日期與施工紀錄）
   if(S&&S.phase==='play'&&!S.arch&&(S.hist||[]).length){const tys=Object.keys(TYPES).sort((a,b)=>TYPES[b].n.length-TYPES[a].n.length);S.arch=S.hist.slice().reverse().map(h=>{const ty=tys.find(k=>h.n.includes(TYPES[k].n))||'repair',aid=S.nid++;h.aid=aid;return {aid,n:h.n,ty,c:catOf(ty),price:h.price,q:h.q,pf:h.profit,tags:[],story:[],old:true,t:null}}).reverse()}
