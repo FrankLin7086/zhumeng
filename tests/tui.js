@@ -46,7 +46,7 @@ for(const mode of ['easy','real'])for(const [i,bm] of [[0,'low'],[1,'mid'],[2,'h
  p.prog=99.9;let m=null;for(let k=0;k<200&&!m;k++){if(p.wait)g.ACT.choose(p.id+',0');if(g.S.cev)g.ACT.cev(0);if(p.phase==='accept')g.ACT.accept(p.id+',all');g.S.claims.slice().forEach(c=>g.ACT.claim(c.id));
   g.advance(.5,false);m=g.S.modals.find(x=>x.title==='驗收結案');if(!m)g.S.modals=g.S.modals.filter(x=>x.title!=='驗收結案')}
  const body=m?m.body:'';const wr=g.S.warr.find(x=>x.id===p.id);
- ok('驗收畫面保固天數與保固清單一致',m&&/保固期 180 天/.test(body)&&wr&&Math.round(wr.until-g.S.t)>=175,m?(body.match(/保固期 \d+ 天/)||[''])[0]+`／清單剩 ${wr&&Math.round(wr.until-g.S.t)} 天`:'沒有結案畫面');
+ ok('驗收畫面保固天數與保固清單一致',m&&/保固 180 天/.test(body)&&wr&&Math.round(wr.until-g.S.t)>=175,m?(body.match(/保固 \d+ 天/)||[''])[0]+`／清單剩 ${wr&&Math.round(wr.until-g.S.t)} 天`:'沒有結案畫面');
  ok('驗收畫面沒有長小數',m&&!/\d\.\d{4,}/.test(body),(body.match(/\d\.\d{4,}/)||[''])[0]);
  close();g.ACT.tab('life');g.S.ltab='biz';draw();ok('信譽上限依等級顯示（土木包工業 76）',/信譽\d+ \/ 76/.test(d.getElementById('main').textContent))}
 // 7. 不能投標的統包案，「加強服務建議書」停用且不扣行動力
