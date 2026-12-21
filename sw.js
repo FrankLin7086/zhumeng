@@ -1,5 +1,5 @@
 // 築夢人生：離線快取。改版時請一併修改 CACHE 名稱。
-const CACHE='zhumeng-1.24.0';
+const CACHE='zhumeng-1.25.0';
 const IMGC='zhumeng-img-1';// 插畫快取跨版本保留；換同名圖檔時改這個名稱
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
