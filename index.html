@@ -164,7 +164,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 .achs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.achs span{background:#f3efe4;border-radius:12px;padding:6px 4px;text-align:center;font-size:11px;color:#9a917f;line-height:1.3;filter:grayscale(1);opacity:.7}.achs span.on{background:#fff3c4;color:var(--ink);filter:none;opacity:1}.achs i{display:block;font-style:normal;font-size:22px}
 .plrow{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;background:#fffaf0;border-radius:12px;padding:8px 10px}
 .ltabs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;position:sticky;top:96px;z-index:4;background:var(--bg);padding:4px 0}.ltabs button{border:0;border-radius:12px;background:#fff;font:inherit;font-size:11.5px;padding:6px 0;cursor:pointer;position:relative;box-shadow:0 2px 0 var(--soft);color:var(--ink)}.ltabs button i{display:block;font-style:normal;font-size:18px}.ltabs button.on{background:#ffe8a3;font-weight:900}.ltabs .dot{position:absolute;top:4px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
-.arow{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:#fff;border:1px solid var(--soft);border-radius:12px;padding:8px 10px}.arow .aic{font-size:24px}.arow .ar{display:flex;flex-direction:column;min-width:0}.arow .ar small{color:var(--mute);font-size:13px}.acat{margin:6px 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:13px}.ill{width:100%;border-radius:16px;display:block;margin:4px 0}.ill.bn{height:156px;object-fit:cover}.ill.bn.sm{height:104px}.stsum{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.scene{background:#e4f5fb;border-radius:16px;overflow:hidden;display:flex;justify-content:center}.sceneart{width:100%;max-height:220px;display:block}
+.arow{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:#fff;border:1px solid var(--soft);border-radius:12px;padding:8px 10px}.arow .aic{font-size:24px}.arow .ar{display:flex;flex-direction:column;min-width:0}.arow .ar small{color:var(--mute);font-size:13px}.acat{margin:6px 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:13px}.ill{width:100%;border-radius:16px;display:block;margin:4px 0}.ill.bn{height:156px;object-fit:cover}.ill.bn.sm{height:104px}.stedit{display:flex;flex-direction:column;gap:2px;margin:4px 0}.strow{display:flex;gap:8px;align-items:flex-start}.strow>.sub{flex:0 0 3em;padding-top:7px}.strow>div{display:flex;flex-wrap:wrap;gap:4px}button.btn.mini{min-height:34px;padding:3px 9px;font-size:14px;border-radius:999px}.stsum{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.scene{background:#e4f5fb;border-radius:16px;overflow:hidden;display:flex;justify-content:center}.sceneart{width:100%;max-height:220px;display:block}
 /* v1.18 手機體驗：字級、說明收合、動態回饋 */
 .sub,.log,.plrow,.tlv,.prow .pw,.prow .pm{font-size:14px}.kv span:nth-child(odd){font-size:13px}button.btn small{font-size:13px}.chip{font-size:13px}.memo .mh span{font-size:13px}.quick button small{font-size:12px}
 .lots button{min-height:44px;padding:6px 8px;font-size:12px}.lots b{font-size:13px}
@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.28.1';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.28.2';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1482,15 +1482,20 @@ function estPL(p){
   const eta=ph==='work'?etaDays(p):ph==='hold'?etaDays(p)+Math.max(0,p.until-S.t):ph==='proc'?p.dur:0,left=p.deadline-S.t,late=p.doneT!=null?Math.max(0,Math.ceil(p.doneT-p.deadline-1e-9)):Math.max(0,Math.ceil(eta-left)),pen=Math.min(p.price*.1,p.price*.001*late);
   const cost=p.spent+p.extra+rem+pen,pf=p.price-cost;return {eta,left,late,pf,rate:pf/p.price};
 }
+const stShort=f=>ROLE[f.k].n.replace('現場工程師','工程師').replace('職安管理員','職安').replace('品管人員','品管').replace('工地主任','主任');
+function stEdit(p,os,fr){const g={};for(const f of os)(g[stShort(f)]=g[stShort(f)]||[]).push(f);
+  const mb=(a,l,x)=>`<button class="btn o mini" data-a="${a}" data-x="${esc(x)}">${l}</button>`;
+  const rows=Object.entries(g).map(([n,a])=>`<div class="strow"><span class="sub">${n}</span><div>${a.map(f=>mb('assign',`${esc(f.nm||'')} ✕`,p.id+',-'+f.id)).join('')}</div></div>`).join('');
+  const boss=S.bossAt===p.id?mb('bossAt','老闆坐鎮 ✕',0):'';
+  const add=fr.map(f=>mb('assign',`＋${esc(f.nm||'')}・${stShort(f)}`,p.id+','+f.id)).join('')+(S.bossAt!==p.id?mb('bossAt','＋老闆坐鎮',p.id):'');
+  return `<div class="stedit">${rows}${boss?`<div class="strow"><span class="sub">老闆</span><div>${boss}</div></div>`:''}${fr.length?`<div class="strow"><span class="sub">待命</span><div>${add}</div></div>`:''}</div><div class="chips">${shortOf(p)&&fr.length?btn('autoSt','⚡ 自動補滿',{arg:p.id}):''}${!fr.length&&S.bossAt!==p.id?mb('bossAt','＋老闆坐鎮',p.id):''}${btn('pick','完成',{arg:p.id,o:1})}</div><span class="sub">點 ✕ 撤回${fr.length?'，點「＋」派過來':'；沒有待命人員，可到「公司 → 人員」聘人'}。</span>`}
 function stSum(p){const os=onSite(p),g={};for(const f of os){const n=ROLE[f.k].n.replace('現場工程師','工程師').replace('職安管理員','職安').replace('品管人員','品管').replace('工地主任','主任');(g[n]=g[n]||[]).push(f.nm||'')}
   const parts=Object.entries(g).map(([n,a])=>a.length===1?`${n} ${esc(a[0])}`:`${n} ×${a.length}`);if(S.bossAt===p.id)parts.unshift('老闆坐鎮');return parts.map(x=>`<span class="chip">${x}</span>`).join(' ')}
 function vJobStaff(p){
   const os=onSite(p),need=recStaff(p),fr=freeStaff(),qc=sById(p.qcBy),have=os.length+(S.bossAt===p.id?1:0),open=S.pick===p.id;
   const who=f=>`${f.nm?f.nm+'・':''}${ROLE[f.k].n}（${EXP[f.e||0][0]}）`,sw=f=>`${f.nm||''}・${ROLE[f.k].n.replace('現場工程師','工程師').replace('職安管理員','職安').replace('品管人員','品管').replace('工地主任','主任')}`;
   return `<div class="sec"><div class="row"><b>派駐人力</b><span class="sub">建議 ${need} 人，目前 ${have} 人${shortOf(p)?`，<b class="neg">不足 ${shortOf(p)} 人</b>`:''}</span></div>
-  ${open?`<div class="chips">${os.map(f=>btn('assign',`${sw(f)} ✕`,{arg:p.id+',-'+f.id,o:1})).join('')}${S.bossAt===p.id?btn('bossAt','老闆坐鎮 ✕',{arg:0,o:1}):''}</div>`:`<div class="stsum">${stSum(p)||'<span class="sub">還沒派人</span>'}</div>`}
-  <div class="chips">${shortOf(p)&&fr.length?btn('autoSt','⚡ 自動補滿',{arg:p.id}):''}${btn('pick',open?'收起':(os.length||S.bossAt===p.id?'調整人員':'＋ 派人'),{arg:p.id,o:1})}</div>
-  ${open?`<div class="sub">點名字撤回；下面是待命人員，點了就派過來。</div><div class="pick chips">${fr.map(f=>btn('assign',sw(f),{arg:p.id+','+f.id,o:1})).join('')}${S.bossAt!==p.id?btn('bossAt','老闆坐鎮',{arg:p.id,o:1}):''}${fr.length?'':'<span class="sub">沒有待命的人員，可到「公司 → 人員」聘人。</span>'}</div>`:''}
+  ${open?stEdit(p,os,fr):`<div class="stsum">${stSum(p)||'<span class="sub">還沒派人</span>'}</div><div class="chips">${shortOf(p)&&fr.length?btn('autoSt','⚡ 自動補滿',{arg:p.id}):''}${btn('pick',os.length||S.bossAt===p.id?'調整人員':'＋ 派人',{arg:p.id,o:1})}</div>`}
   ${shortOf(p)?'<span class="sub">人不夠：進度變慢、工安事故損失變大。</span>':''}
   ${needQC(p)?`<div class="row"><b>品管（法定${qcFull(p)?'，專職':qcMid(p)?'，不跨案':''}）</b><span class="sub">${p.qcBy===-1?'老闆自己兼':qc?who(qc)+(qcOk(p)?'':' <b class="neg">不符資格</b>'):'<b class="neg">還沒指定</b>'}</span>${btn('qcPick',S.qcPick===p.id?'收起':(qc||p.qcBy===-1?'更換':'指定'),{arg:p.id,o:1})}</div>
   ${S.qcPick===p.id?`<div class="pick">${p.price<2e7&&S.bossQC&&p.qcBy!==-1&&bossQcLoad()<2?btn('setQC',`老闆自己兼（目前兼 ${bossQcLoad()} 個）`,{arg:p.id+',-1',o:1}):''}${qcCands(p).filter(f=>f.id!==p.qcBy).map(f=>btn('setQC',`${who(f)}${f.k==='qc'?`（兼 ${qcLoad(f)} 個）`:''}`,{arg:p.id+','+f.id,o:1})).join('')}<span class="sub">${qcFull(p)?'5,000 萬以上：只能由沒有兼其他工程的品管人員專職擔任。':qcMid(p)?'2,000 萬以上未達 5,000 萬：品管不能跨其他工程。可擔任：只負責這一案的品管人員，或有品管證並派駐本工地的人；老闆不能兼。同一個人在同一個工地只能擔任一種職務。':'可擔任：品管人員（最多兼 3 個）、有品管證並派駐本工地的人、受過訓的老闆（最多 2 個）。一個人在同一個工地只能擔任一種職務：職安管理員被指定為品管後，就不再算職安人員。'}</span></div>`:''}`:''}</div>
@@ -1991,7 +1996,7 @@ const ACT={
  arch1:x=>{x=String(x);const L=x[0]==='L',a=archFind(L?x.slice(1):x,L);if(!a)return;S.modals=S.modals.filter(m=>!m.arch);S.modals.unshift({title:'工程履歷',body:vArch1(a),arch:1})},
  archList:()=>{S.modals=S.modals.filter(m=>!m.arch);S.modals.unshift({title:'🏛️ 工程履歷',body:vArch(),arch:1})},archMore:()=>{S.archN=(S.archN||20)+20;ACT.archList()},devEv:x=>devEvPick(x),
  devSetup,landSet,landScout,landNego,landPass,landBuy,landJV,devOpt,devStart,lopen:x=>{S.lopen=S.lopen==x?null:+x},mtab:x=>{S.mtab=x;window.scrollTo(0,0)},
- tab:x=>{if(/^life:/.test(x)){S.ltab=x.slice(5);x='life'}tab=x;ioMsg='';resetArm=false;S.modals=S.modals.filter(m=>m.title!=='🚑 財務急診');window.scrollTo(0,0)},
+ tab:x=>{S.pick=null;if(/^life:/.test(x)){S.ltab=x.slice(5);x='life'}tab=x;ioMsg='';resetArm=false;S.modals=S.modals.filter(m=>m.title!=='🚑 財務急診');window.scrollTo(0,0)},
  er:()=>modal('🚑 財務急診',vER()),
  pol:x=>{const [k,v]=x.split(',');S.pol=Object.assign({},pol(),{[k]:k==='mode'?v:(v==='true'||v==='false')?v==='true':+v});autoRun()},
  erEq:x=>{S.erT=(S.erT||[]).filter(t=>S.t-t<720);const dc=Math.max(.4,.7-.1*S.erT.length);S.erT.push(S.t);const o={id:S.nid++,k:'er',n:'地方金主（緊急增資）',who:'地方金主',amt:+x,d:`估值 ${Math.round(dc*10)} 折`,disc:dc};S.offers=(S.offers||[]).concat([o]);S.modals=S.modals.filter(m=>m.title!=='🚑 財務急診');takeOffer(o.id)},
@@ -2110,7 +2115,7 @@ function tick(){
 }
 function fixSubFlags(){const own=id=>{const j=S.jobs.find(x=>x.id===id)||S.warr.find(x=>x.id===id);return j?(j.own||(j.sub?'sub':'other')):null};
   [...(S.recv||[]),...(S.claims||[])].forEach(r=>{if(r.sub&&r.pid!=null){const o=own(r.pid);if(o&&o!=='sub'){r.sub=false;if(o==='pub')r.pub=true}}})}
-function migrate(){
+function migrate(){if(S&&S.staff){const seen=new Set();for(const f of S.staff){if(f.nm&&seen.has(f.nm))f.nm=staffNm();seen.add(f.nm)}}
   if(S&&S.staff)S.staff.forEach(f=>{if(/\d/.test(f.nm||''))f.nm=staffNm()});
   if(S&&S.phase==='play'&&S.arch&&!S.cnt){S.cnt={cat:{},units:0,mgr:0};S.arch.forEach(a=>{if(!a.pre)S.cnt.cat[a.c]=(S.cnt.cat[a.c]||0)+1})}
   // v1.25.0：舊存檔用完工紀錄補建工程履歷（沒有日期與施工紀錄）
