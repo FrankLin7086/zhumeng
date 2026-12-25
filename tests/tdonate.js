@@ -9,5 +9,5 @@ ok(!about(src.replace(cur,"const DONATE_URL='';")).includes('支持者方案'),'
 ok(!about(src,'Mozilla/5.0 Electron/33.0.0').includes('支持者方案'),'桌面版（Steam）：不顯示');
 ok(!about(src.replace(cur,"const DONATE_URL='https://evil.example/x';")).includes('支持者方案'),'不是本站或綠界網址：不顯示');
 const sp=fs.readFileSync(path.join(__dirname,'../support.html'),'utf8'),links=sp.match(/https:\/\/p\.ecpay\.com\.tw\/[0-9A-Z]+/g)||[];
-ok(links.length===3&&new Set(links).size===3&&!/審核中/.test(sp),'支持者方案頁三個方案各接一組綠界連結');
+ok(links.length===3&&new Set(links).size===3,'支持者方案頁三個方案各接一組綠界連結（綠界審核期間按鈕停用）');
 if(!fail)console.log("通過 6 項");process.exit(fail?1:0);
