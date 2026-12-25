@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.32.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.32.1';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -910,7 +910,7 @@ function claim(id){
   const c=S.claims.find(x=>x.id===id);if(!c)return;S.claims=S.claims.filter(x=>x.id!==id);
   let d=c.delay,note='';
   if(c.sub&&rel(c.who)>=70)d=Math.max(2,d-3);
-  if(c.sub&&Math.random()<Math.max(0,.25-(c.rec??30)/400-.05*lv('doc'))){d+=5;note='文件被退回補件，多等 5 天。'}
+  if(c.sub&&Math.random()<Math.max(0,.25-(c.rec??30)/400-.05*lv('doc'))){d+=5;note='文件被退回補件，多等 5 天。';readPush('adv')}
   S.recv.push({...c,due:S.t+d});log(`送出請款：${c.label} ${W(c.amt)}。${note}`);
 }
 function discFee(r){return Math.round(r.amt*(.003+.008*Math.max(0,r.due-S.t)/30*Math.max(.3,1-.12*lv('fin'))))}
@@ -950,6 +950,7 @@ function complete(p,note){if(p.own==='dev')return devComplete(p,note);
     if(p.pbOn){wi.gb=gb;wi.gk=p.pbOn}
     if(p.dg)S.recv.push({id:S.nid++,amt:p.dg,label:`${p.name} 差額保證金退還`,due:S.t+15,term:0})}
   S.warr.push(wi);
+  if(profit<0&&(S.tier||0)<=1)readPush('small');
   if(S.pay)payFlush(p);if(p.houseV){(S.inv=S.inv||[]).push({id:S.nid++,n:`${p.name}抵債房屋`,v:p.houseV,t:S.t});log(`拿到「${p.name}」的抵債房屋，帳上值 ${W(p.houseV)}。`)}S.jobs=S.jobs.filter(x=>x.id!==p.id);if(S.bossAt===p.id)S.bossAt=null;
   log(`「${p.name}」驗收結案，${profit>=0?'賺':'賠'} ${W(Math.abs(profit))}。`);
   modal('驗收結案',`${bldArt(p).replace('class="ill bn"','class="ill bn sm"')}<h3>${jobIcon(p)} ${esc(p.name)}</h3>${say('',ownerSays(q),p.who||'業主')}${note?`<p>${note}</p>`:''}<div class="kv"><span><b>本案損益</b></span><span class="${profit>=0?'pos':'neg'}"><b>${W(profit)}</b>（${(profit/p.price*100).toFixed(1)}%）</span><span>合約／成本</span><span>${W(p.price)}／${W(p.spent)}</span>${p.extra?`<span>事件與改善</span><span>${W(p.extra)}</span>`:''}${pen?`<span>逾期 ${late} 天罰款</span><span>${W(pen)}</span>`:''}${cutAmt?`<span>減價收受</span><span>${W(cutAmt)}</span>`:''}<span>品質／信譽</span><span>${q} 分／${(()=>{const d=Math.round((S.rep-rep0)*10)/10+(p.cut?-1:0);return `${d>=0?'+':''}${d}${S.rep>=repCap()&&dr>0?'（已到上限 '+repCap()+'）':''}${p.cut?'（含減價收受 −1）':''}`})()}</span></div>${p.loss?`<p class="sub">事件與改善含應收款折讓或呆帳 ${W(p.loss)}。</p>`:''}<p class="sub">${pol().claim&&S.done>=1?'尾款由小美自動請款。':'記得到「財務」請尾款。'}保固 ${p.own==='pub'?180:120} 天${q<82?'，品質低於 82 分，保固期內可能被報修':''}。</p>${up}`);
@@ -1651,7 +1652,7 @@ function vGoal2(){
 }
 function vBust(){
   const full=M.perks.length>=perkCap();
-  return `<div class="card">${ill('ev_bust','破產')}<h2>跳票了</h2><p class="story">票軋不過來的那天，你把鐵門拉下。${esc(S.firm)}撐了 ${Math.floor(S.t/30)} 個月，做完 ${S.done} 件工程。\n\n阿坤師說：「人還在，手藝還在，再來就好。」</p><p>這段人生讓你得到 <b>${S.bustGain}</b> 點人生閱歷，目前共 <b>${M.pts}</b> 點。</p></div>
+  return `<div class="card">${ill('ev_bust','破產')}<h2>跳票了</h2><p class="story">票軋不過來的那天，你把鐵門拉下。${esc(S.firm)}撐了 ${Math.floor(S.t/30)} 個月，做完 ${S.done} 件工程。\n\n阿坤師說：「人還在，手藝還在，再來就好。」</p><p>這段人生讓你得到 <b>${S.bustGain}</b> 點人生閱歷，目前共 <b>${M.pts}</b> 點。</p>${readCard('small')}</div>
   <div class="card"><h2>帶著經驗重來</h2><span class="sub">最多帶 ${perkCap()} 項，買了就永久保留。${full?`已經帶滿 ${perkCap()} 項。`:''}</span><div class="stack">${PERKS.map(p=>M.perks.includes(p.id)?`<div class="row"><span class="chip g">已擁有</span><span>${p.n}：${p.d}</span></div>`:btn('perk',`${p.n}（${p.c} 點）<small>${p.d}</small>`,{arg:p.id,o:1,dis:full||M.pts<p.c})).join('')}</div>${btn('again','東山再起')}</div>`;
 }
 function endingOf(){const own=S.own??1,h=(S.hist||[]),aq=(S.comp||[]).length?(S.comp||[]).slice(-60).reduce((a,c)=>a+c.q,0)/Math.min(60,(S.comp||[]).length):0,debt=(S.loans||[]).reduce((a,l)=>a+l.amt,0),busts=(M.lives||[]).filter(l=>/破產|倒閉/.test(l.end||'')).length;
@@ -2021,6 +2022,16 @@ function vWalk(){const f=S.fu,path=f&&f.fence==='path',img=path?'end_fuan':'ch1_
   const tail=!f?'':path?'早餐店門口那條通道還在。阿月姨坐在店裡，招手要你們進去吃蛋餅。':f.fence==='orig'?'圍籬拆了以後，早餐店的生意花了半年才回來。阿月姨還是招手要你們進去坐。':'早餐店還在，現在由阿月姨的女兒接手。';
   return `<div class="card">${ill(img,'回到福安街')}<h2>回到福安街</h2><p class="story">交棒前，阿坤師約你出去走一走。你們回到當年創業的福安街。${tail}</p>${say('kun','頭家，你還記得嗎？以前咱兩個人，為了幾萬塊的工錢，煩惱到晚上睡不著。現在這條路走下去，怎麼到處都是我們做的工程？','阿坤師')}</div>`}
 
+// ===== 延伸閱讀（v1.32.1）：特定事件後連到「住宅實驗室」方格子文章；網址填了才顯示，每局一次，商店版不顯示 =====
+const READS={
+ adv:{t:'預付款',d:'請款被退、工班款月結：營造廠的錢為什麼總是晚到、要先墊多少？',url:''},
+ small:{t:'小工程為什麼容易虧錢',d:'接了案卻虧錢：小工程的管銷、報價與工班成本怎麼算。',url:''},
+ debt:{t:'',d:'業主付不出錢的時候，營造廠能怎麼保護自己。',url:''}};
+const readUrl=k=>{const r=READS[k];if(!r||!/^https:\/\/vocus\.cc\//.test(r.url))return '';return r.url+(r.url.includes('?')?'&':'?')+'utm_source=game&utm_content=read_'+k};
+const readKey=()=>`${S.firm}@${Math.floor(S.t)}`,readOk=(k,meta)=>!!readUrl(k)&&!isStoreBuild()&&(meta?(!(M.read||{})[k]||(M.read||{})[k]===readKey()):!(S.readSeen||{})[k]);
+const readHtml=k=>`<div class="alert" style="background:#f3f8ef"><b>📖 延伸閱讀：${esc(READS[k].t||'住宅實驗室')}</b><br><span class="sub">${esc(READS[k].d)}</span><br><a href="${readUrl(k)}" target="_blank" rel="noopener">到方格子「住宅實驗室」看文章 →</a></div>`;
+function readPush(k){if(!readOk(k))return;(S.readSeen=S.readSeen||{})[k]=1;modal('延伸閱讀',`${say('mei','老闆，剛剛那件事，開發者寫過一篇文章在講。有空可以看看。')}${readHtml(k)}`)}
+function readCard(k){if(!readOk(k,1))return '';(M.read=M.read||{})[k]=readKey();return readHtml(k)}
 // ===== 重大危機（v1.32）：強颱、營建成本危機、業主跳票、分包商倒閉；看暴露程度發生，保險與紀錄只能減輕 =====
 const crEasy=()=>easy()?.6:1;
 const tyExp=p=>{const ty=p.ty;if(/wall_p|sub_wall|bldg_wall/.test(ty))return 1.3;const f=SEGF[ty];if(f==='ren')return 1.3;if(f==='bld')return p.prog<70?1.2:.6;if(f==='sub')return 1.1;if(f==='civ'||f==='fac')return 1;return .5};
@@ -2051,7 +2062,7 @@ function tyRec(k,auto){const t=S.ty;if(!t||t.ph!=='rec')return;let msg=[];for(co
     if(k!=='rush'){const ok=Math.random()<tyExtP(p);if(ok){p.dur+=dd;p.ext=(p.ext||0)+dd;msg.push(`${p.name} 展延 ${dd} 天核准`)}else msg.push(`${p.name} 展延被駁回`)}}
   log(`${auto?'🤖 ':''}${t.n}颱風災後：${k==='ext'?'申請展延':k==='rush'?'加班搶修':'搶修並申請展延'}${msg.length?'（'+msg.join('；')+'）':''}。`);S.ty=null;dirty=true}
 // 業主跳票
-function odStart(p,noCont){if(easy()){p.odDone=1;p.pays.forEach(x=>{if(!x.fired)x.delay+=60});log(`「${p.name}」業主資金吃緊，之後的款項都晚 60 天。`);modal('業主資金吃緊',`${say('mei',`老闆，「${esc(p.name)}」的業主說資金卡住了，之後的工程款都要晚兩個月。`)}<p class="sub">輕鬆模式不會發生業主倒閉；寫實模式下這可能是一筆收不回來的錢。</p>`);return}
+function odStart(p,noCont){if(easy()){p.odDone=1;p.pays.forEach(x=>{if(!x.fired)x.delay+=60});log(`「${p.name}」業主資金吃緊，之後的款項都晚 60 天。`);modal('業主資金吃緊',`${say('mei',`老闆，「${esc(p.name)}」的業主說資金卡住了，之後的工程款都要晚兩個月。`)}<p class="sub">輕鬆模式不會發生業主倒閉；寫實模式下這可能是一筆收不回來的錢。</p>`);readPush('debt');return}
   p.od={t:S.t,nc:noCont?1:0,exp:S.t+5};p.odDone=1;dirty=true;log(`🔴「${p.name}」業主跳票了。`)}
 const odOwed=p=>{const out=[...S.claims,...S.recv].filter(r=>r.pid===p.id).reduce((a,r)=>a+r.amt,0),billed=p.pays.filter(x=>x.fired).reduce((a,x)=>a+x.pct,0)*p.price,unb=Math.max(0,p.price*p.prog/100-billed);return {out,unb,rest:p.pays.filter(x=>!x.fired).reduce((a,x)=>a+x.pct,0)*p.price}};
 const odCanHouse=p=>SEGF[p.ty]==='bld';
@@ -2059,12 +2070,12 @@ function odBody(p){const o=odOwed(p),c=p.od.nc,pr=S.era&&S.era.id==='cool'?.45:.
   return `${say('mei',`老闆，「${esc(p.name)}」的業主${c?'還是撐不住，正式倒了':'這一期的票跳了，電話也不接'}。已經請款還沒收到的有 ${W(o.out)}，做了還沒請的大約 ${W(o.unb)}。`)}<div class="stack">${btn('odPick',`停工催討<small>不再投入；存證信函、訴訟，約 6～18 個月後追回 30～70%；這件工程就此結束</small>`,{arg:p.id+',stop',o:1})}${!c?btn('odPick',`繼續施工，賭業主撐過去<small>約 ${Math.round(pr*100)}% 撐過去（款項全部晚 90 天）；撐不過時已經多墊了一段工程</small>`,{arg:p.id+',cont',o:1}):''}${odCanHouse(p)?btn('odPick',`以房抵債<small>做完這件工程，剩下的工程款和欠款換成房子（約八五折入帳），之後慢慢賣掉才拿得到現金</small>`,{arg:p.id+',house',o:1}):''}</div><p class="sub">${Math.max(0,Math.ceil(p.od.exp-S.t))} 天內沒決定，小美會先停工催討。</p>`}
 function odPick(id,k,auto){const p=S.jobs.find(x=>x.id==id);if(!p||!p.od)return;const o=odOwed(p);p.od=null;
   if(k==='cont'){const pr=S.era&&S.era.id==='cool'?.45:.6,win=Math.random()<pr;p.odG={at:Math.min(98,p.prog+RI(10,25)),win};if(win)p.pays.forEach(x=>{if(!x.fired)x.delay+=90});[...S.claims,...S.recv].forEach(r=>{if(r.pid===p.id)r.due=(r.due||S.t)+90});log(`「${p.name}」決定繼續施工，賭業主撐過去。`);storyAdd(p,'業主跳票，決定繼續施工');return}
-  if(k==='house'){const owed=Math.round(o.out+o.rest),cut=Math.round(owed*.15);S.claims=S.claims.filter(r=>r.pid!==p.id);S.recv=S.recv.filter(r=>r.pid!==p.id);p.pays.forEach(x=>{if(!x.fired)x.pct=0});p.extra+=cut;p.houseV=owed-cut;log(`「${p.name}」以房抵債：${W(owed)} 的工程款換成約 ${W(owed-cut)} 的房子，折損 ${W(cut)}。`);storyAdd(p,'業主跳票，以房抵債');modal('以房抵債',`<p>工程照做到完工，之後不會再有工程款。完工交屋時拿到房子，帳上值 ${W(owed-cut)}；之後每個月有機會賣掉一部分，賣價看市場。這段期間要自己墊錢把工程做完。</p>`);return}
+  if(k==='house'){const owed=Math.round(o.out+o.rest),cut=Math.round(owed*.15);S.claims=S.claims.filter(r=>r.pid!==p.id);S.recv=S.recv.filter(r=>r.pid!==p.id);p.pays.forEach(x=>{if(!x.fired)x.pct=0});p.extra+=cut;p.houseV=owed-cut;log(`「${p.name}」以房抵債：${W(owed)} 的工程款換成約 ${W(owed-cut)} 的房子，折損 ${W(cut)}。`);storyAdd(p,'業主跳票，以房抵債');modal('以房抵債',`<p>工程照做到完工，之後不會再有工程款。完工交屋時拿到房子，帳上值 ${W(owed-cut)}；之後每個月有機會賣掉一部分，賣價看市場。這段期間要自己墊錢把工程做完。</p>`);readPush('debt');return}
   // 停工催討：工程結束
   const billedCash=p.pays.filter(x=>x.fired).reduce((a,x)=>a+x.pct,0)*p.price-o.out,actual=billedCash-p.spent-p.extra;S.yrPL=(S.yrPL||0)+actual-(p.rp||0);
   S.claims=S.claims.filter(r=>r.pid!==p.id);S.recv=S.recv.filter(r=>r.pid!==p.id);const back=Math.round((o.out+o.unb)*R(.3,.7));S.recv.push({id:S.nid++,label:`「${p.name}」訴訟追回款`,amt:back,due:S.t+RI(180,540),pl:1});
   if(S.pay)payFlush(p);S.jobs=S.jobs.filter(x=>x!==p);if(S.bossAt===p.id)S.bossAt=null;S.crews=S.crews;storyAdd(p,'業主跳票，停工催討');
-  log(`${auto?'🤖 ':''}「${p.name}」停工催討，工程結束。帳上認列損益 ${W(actual)}；預計之後追回 ${W(back)}（要等法院）。`);modal('停工催討',`<p>「${esc(p.name)}」到此為止。已收的錢扣掉已花的成本，這件工程${actual>=0?'賺':'虧'}了 ${W(Math.abs(actual))}。</p><p>律師估計約 ${Math.round(back/Math.max(1,o.out+o.unb)*100)}% 追得回來，大約 ${W(back)}，但要等半年到一年半。</p>`);dirty=true}
+  log(`${auto?'🤖 ':''}「${p.name}」停工催討，工程結束。帳上認列損益 ${W(actual)}；預計之後追回 ${W(back)}（要等法院）。`);modal('停工催討',`<p>「${esc(p.name)}」到此為止。已收的錢扣掉已花的成本，這件工程${actual>=0?'賺':'虧'}了 ${W(Math.abs(actual))}。</p><p>律師估計約 ${Math.round(back/Math.max(1,o.out+o.unb)*100)}% 追得回來，大約 ${W(back)}，但要等半年到一年半。</p>`);readPush('debt');dirty=true}
 function invTick(){if(!S.inv||!S.inv.length)return;S.inv=S.inv.filter(h=>{if(Math.random()<.15){const part=h.v>3e7?Math.round(h.v*R(.25,.45)):h.v,pr=Math.round(part*R(.85,1.05));S.cash+=pr;S.yrPL=(S.yrPL||0)+pr-part;h.v-=part;log(`賣出${h.n}的一部分，入帳 ${W(pr)}${pr<part?`（比帳上少 ${W(part-pr)}）`:''}。`);return h.v>1}return true})}
 const invVal=()=>(S.inv||[]).reduce((a,h)=>a+h.v*.8,0);
 // ===== 對手與年度目標（v1.31）=====
@@ -2163,7 +2174,7 @@ function payTick(){S.pay=S.pay||[];
 function payCutoff(t){let tot=0,n=0;
   for(const p of S.jobs){const a=Math.round(p.acc||0);if(a<1)continue;p.acc=0;const r=Math.round(a*PAY_RET);p.retH=(p.retH||0)+r;S.pay.push({id:S.nid++,pid:p.id,name:p.name,amt:a-r,due:t+36,lab:`${Math.floor(t%360/30)+1} 月估驗`});tot+=a-r;n++}
   if(n){log(`工班月結：${n} 個工地本月估驗 ${W(tot)}，下個月 26 日付款（已扣 10% 保留款）。`);
-    if(!S.paySeen){S.paySeen=1;modal('工班款改成月結',`${say('mei','老闆，公司升上綜合營造業，跟工班的付款也照大公司的規矩來了。')}<ul class="cl"><li>工班每月 20 日估驗，<b>下個月 26 日</b>付款，大約晚 36 天。</li><li>每期先扣 <b>10% 保留款</b>，驗收結案後 30 天再付。</li><li>錢到期時現金夠，小美會自動付（可在「方針」關掉）；不夠的話會出現在待批示，可以<b>先付一半</b>或<b>延後一個月</b>，但工班會不高興：工地品質 −2、20 天內進度慢一成，延後的款項多付 1%。</li><li>工程行和土木包工業時期找的是點工和小包，所以是做多少付多少。</li></ul>`)}}}
+    if(!S.paySeen){S.paySeen=1;modal('工班款改成月結',`${say('mei','老闆，公司升上綜合營造業，跟工班的付款也照大公司的規矩來了。')}<ul class="cl"><li>工班每月 20 日估驗，<b>下個月 26 日</b>付款，大約晚 36 天。</li><li>每期先扣 <b>10% 保留款</b>，驗收結案後 30 天再付。</li><li>錢到期時現金夠，小美會自動付（可在「方針」關掉）；不夠的話會出現在待批示，可以<b>先付一半</b>或<b>延後一個月</b>，但工班會不高興：工地品質 −2、20 天內進度慢一成，延後的款項多付 1%。</li><li>工程行和土木包工業時期找的是點工和小包，所以是做多少付多少。</li></ul>`);readPush('adv')}}}
 function payFlush(p){const a=Math.round(p.acc||0);if(a>=1){S.pay.push({id:S.nid++,pid:p.id,name:p.name,amt:a,due:S.payCut+36,lab:'最後一期估驗'});p.acc=0}
   if(p.retH>=1){S.pay.push({id:S.nid++,pid:p.id,name:p.name,amt:Math.round(p.retH),due:S.t+30,lab:'保留款',ret:1});p.retH=0}}
 function payBill(b,how,auto){const p=S.jobs.find(x=>x.id===b.pid);
