@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.31.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.31.1';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1174,10 +1174,10 @@ const btn=(a,label,o={})=>`<button class="btn${o.o?' o':''}" data-a="${a}"${o.ar
 // 主網域 zhuji.tw 綁好之前先用 app.zhuji.tw/play；綁好後把 ZJ_BASE 改成 'https://zhuji.tw/play'。
 const ZJ_BASE='https://app.zhuji.tw/play';
 // 贊助連結（綠界）。只在網頁版顯示：Google Play 與 Steam 版不能放站外付款連結。網址留空就不顯示。
-const DONATE_URL='';
+const DONATE_URL='./support.html';
 const isStoreBuild=()=>!!(window.Capacitor||/Electron/i.test(navigator.userAgent));
-const donateOn=()=>/^https:\/\/p\.ecpay\.com\.tw\//.test(DONATE_URL)&&!isStoreBuild();
-const donateLink=()=>donateOn()?`<span class="sub">遊戲免費玩到結局，沒有廣告。覺得好玩的話，可以請開發者喝杯咖啡（自由贊助，不影響遊戲內容）。<a href="${DONATE_URL}" target="_blank" rel="noopener">☕ 贊助開發者 →</a></span>`:'';
+const donateOn=()=>/^(\.\/support\.html|https:\/\/p\.ecpay\.com\.tw\/)/.test(DONATE_URL)&&!isStoreBuild();
+const donateLink=()=>donateOn()?`<span class="sub">遊戲免費玩到結局，沒有廣告。覺得好玩的話，可以請開發者喝杯咖啡（自由贊助，不解鎖任何遊戲內容）。<a href="${DONATE_URL}" target="_blank" rel="noopener">☕ 看支持者方案 →</a></span>`:'';
 const zjUrl=c=>`${ZJ_BASE}?utm_source=game&utm_content=${c}`;
 const zjLink=(c,t)=>`<a class="zjl" href="${zjUrl(c)}" target="_blank" rel="noopener">${t}</a>`;
 function zjLog100(){if(S.zjLog||!S.jobs.some(p=>(p.rec??0)>=100))return;S.zjLog=1;
