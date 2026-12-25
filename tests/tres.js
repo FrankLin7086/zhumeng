@@ -6,7 +6,7 @@ let fail=0;const chk=(c,m)=>{console.log((c?'✅ ':'❌ ')+m);if(!c)fail++};
 const click=(q,i=0)=>{const b=[...d.querySelectorAll(q)].filter(x=>!x.disabled)[i];if(b)b.click();return !!b};
 d.getElementById('pname').value='塔可';click('[data-a=tutStart]',1);for(let i=0;i<20&&g.S.phase==='tut';i++){if(!click('[data-a=tutPick]'))if(!click('[data-a=tutNext]'))click('[data-a=tutFinish]')}ok();
 const S=g.S;Object.assign(S,{tier:3,rep:80,cash:5e8,crews:8,ap:9,done:20,won:true,capital:1.2e7,pe:true,bossSafe:true,cevNext:1e9,eraNext:1e9});S.decl={net:1e10,t:S.t};
-const rnd=w.Math.random;const mk=(ty,prog)=>{const j=E('genJob()');j.ty=ty;j.name=ty+S.nid;j.price=5e7;j.dur=200;j.tr=[];j.pay={k:'pri',d:0,n:4};delete j.floor;S.mkt=[j];w.Math.random=()=>.001;A.bid(j.id+',mid,none');w.Math.random=rnd;ok();const p=S.jobs[S.jobs.length-1];Object.assign(p,{phase:'work',crew:'std',mat:'batch',prog,ev:[]});return p};
+const rnd=w.Math.random;const mk=(ty,prog)=>{const j=E('genJob()');j.ty=ty;j.name=ty+S.nid;j.price=5e7;j.dur=200;j.tr=[];j.pay={k:'pri',d:0,n:4};delete j.floor;S.mkt=[j];w.Math.random=()=>.001;A.bid(j.id+',mid,none');w.Math.random=rnd;ok();const p=S.jobs[S.jobs.length-1];Object.assign(p,{phase:'work',crew:'std',mat:'batch',prog,ev:[],seg:null});return p};
 const force=()=>{S.resNext=0;w.Math.random=()=>.001;g.advance(.2);w.Math.random=rnd;ok()};
 // 條件
 const r1=mk('repair',30);force();chk(!S.res,'只有一個工地、案型不需要吊車：不會撞期');
