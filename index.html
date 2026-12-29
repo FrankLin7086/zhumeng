@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.34.2';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.35.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -974,7 +974,8 @@ function monthClose(){
   S.yrPL=(S.yrPL||0)-oh-it;if(S.sal)S.purse=(S.purse||0)+S.sal;
   invTick();rdTick();
   if(mon()===1)yearClose();else if(rvOn()&&(!S.goals||!S.rv)){if(!S.rv)rvPlan(1-(S.t-yrStart())/360);if(!S.goals)goalNew(1-(S.t-yrStart())/360)}
-  if(mon()===1){(S.plHist=S.plHist||[]).push({t:S.t,pl:S.yrPL||0,cap:capitalNow()});bankReview();ipoYear();raiseReview();const pl=S.yrPL||0,own=S.own??1,r=S.divR??.5;if(pl>0&&r>0){const tot=Math.round(pl*r),mine=Math.round(tot*own),oth=tot-mine;S.cash-=tot;S.purse=(S.purse||0)+mine;S.divPaid=S.t;log(`發放股東分紅 ${W(tot)}（你分到 ${W(mine)}）。`);modal('年度股東分紅',`<p>去年公司獲利 ${W(pl)}，提撥 ${Math.round(r*100)}% 分紅，共 ${W(tot)}。</p><div class="kv"><span>你（${(own*100).toFixed(1)}%）</span><span>${W(mine)}，轉入個人帳戶</span>${oth?`<span>其他股東</span><span>${W(oth)}</span>`:''}</div><p class="sub">沒分掉的 ${W(pl-tot)} 留在公司，是保留盈餘，可以辦盈餘轉增資。</p>`)}S.yrPL=0}
+  if(easy())S.ezT=S.t;
+  if(mon()===1){rkFill();rkYear(S.yrPL||0);(S.plHist=S.plHist||[]).push({t:S.t,pl:S.yrPL||0,cap:capitalNow()});bankReview();ipoYear();raiseReview();const pl=S.yrPL||0,own=S.own??1,r=S.divR??.5;if(pl>0&&r>0){const tot=Math.round(pl*r),mine=Math.round(tot*own),oth=tot-mine;S.cash-=tot;S.purse=(S.purse||0)+mine;S.divPaid=S.t;log(`發放股東分紅 ${W(tot)}（你分到 ${W(mine)}）。`);modal('年度股東分紅',`<p>去年公司獲利 ${W(pl)}，提撥 ${Math.round(r*100)}% 分紅，共 ${W(tot)}。</p><div class="kv"><span>你（${(own*100).toFixed(1)}%）</span><span>${W(mine)}，轉入個人帳戶</span>${oth?`<span>其他股東</span><span>${W(oth)}</span>`:''}</div><p class="sub">沒分掉的 ${W(pl-tot)} 留在公司，是保留盈餘，可以辦盈餘轉增資。</p>`)}S.yrPL=0}
 }
 function step(dt,offline){
   S.t+=dt;
@@ -1628,7 +1629,7 @@ function vLife(){
 `:lt==='staff'?`${vStaff()}`:lt==='skill'?`<div class="card"><h2>${esc(S.name)}</h2><span class="sub">出身：${S.origin?ORIGIN[S.origin][0]:'—'}　專長點數：${S.sp}</span>
   <span class="sub">目前公司階段，每項專長最多 ${skCap()} 級（最高 10 級，隨公司升級開放）。第 1～3 級每級 1 點，第 4～6 級 2 點，第 7 級起 3 點。專長點數有兩個來源：完工累積經驗（下一點還要 ${Math.max(0,xpNeed()-S.xp).toFixed(1)} 經驗；品質 85 以上一件算 2，其他算 1），或去上課，每 ${STUDY_N} 次換 1 點（目前 ${S.studyN||0}／${STUDY_N}）。</span>
   ${SKC.map(([cn,ks])=>`<b>${cn}</b><div class="stack">${ks.map(k=>{const v=SK[k],l=lv0(k),c=skCost(l);return `<div class="row"><span style="flex:1"><b>${v[0]}</b> ${l} 級 ${'●'.repeat(l)}${'○'.repeat(Math.max(0,skCap()-l))}<br><span class="sub">${v[1]}</span>${skLine(k,l)}</span>${skOpen(k)?btn('skill',l>=skCap()?'已達上限':`升級（${c} 點）`,{arg:k,o:1,dis:S.sp<c||l>=skCap()}):`<span class="chip">🔒 ${['','土木包工業','丙等'][SKT[k]]}開放</span>`}</div>`}).join('')}</div>`).join('')}</div>
-`:lt==='pol'?`${vPolicy()}`:lt==='ach'?`${vAch()}  <div class="card"><h2>人生年表</h2>${M.lives.length?`<div class="kv">${M.lives.map(l=>`<span>第 ${l.n} 段　${esc(l.firm||'')}</span><span>${l.months} 個月，${l.done} 件，${l.end}</span>`).join('')}</div>`:'<span class="sub">這是你的第一段人生。</span>'}<span class="sub">人生閱歷 ${M.pts} 點${M.perks.length?'　傳承：'+M.perks.map(id=>PERKS.find(p=>p.id===id).n).join('、'):''}</span></div>
+`:lt==='pol'?`${vPolicy()}`:lt==='ach'?`${vRank()}${vAch()}  <div class="card"><h2>人生年表</h2>${M.lives.length?`<div class="kv">${M.lives.map(l=>`<span>第 ${l.n} 段　${esc(l.firm||'')}</span><span>${l.months} 個月，${l.done} 件，${l.end}</span>`).join('')}</div>`:'<span class="sub">這是你的第一段人生。</span>'}<span class="sub">人生閱歷 ${M.pts} 點${M.perks.length?'　傳承：'+M.perks.map(id=>PERKS.find(p=>p.id===id).n).join('、'):''}</span></div>
 `:`  ${vCloud()}<div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置裡。要換裝置或備份，可以下載存檔檔案，用 LINE、Email 或雲端硬碟傳到另一台裝置再讀取。</span>
   <div class="row">${btn('saveFile','📤 下載存檔')}<label class="btn o" for="lf" role="button" tabindex="0">📥 讀取存檔檔案</label></div>
   ${pendLoad?`<div class="alert">要讀取這個存檔嗎？<br><b>${esc(pendLoad.info)}</b><br>目前這台裝置上的進度會被取代。<div class="row">${btn('loadFile','確認讀取')}${btn('loadCancel','取消',{o:1})}</div></div>`:''}
@@ -1696,7 +1697,7 @@ function render(){try{syncFirm()}catch(e){}
 if(S&&S.phase==='play'&&!S.modeFix){S.modeFix=1;if(S.mode!=null&&(S.log||[]).some(l=>/切換為(寫實|輕鬆)模式/.test(l&&l.m||'')))S.mode=null}
  if(S&&S.phase==='play'&&S.mode==null){S.mode=S.t>1?'real':'easy';modeAsk()}
   dirty=false;const main=document.getElementById('main'),tabs=document.getElementById('tabs');
-  const keep={},ae=document.activeElement,aeId=ae&&ae.id,sel=ae&&ae.selectionStart;['io','fb','rnIn','clMail','clCode'].forEach(k=>{const e=document.getElementById(k);if(e)keep[k]=e.value});
+  const keep={},ae=document.activeElement,aeId=ae&&ae.id,sel=ae&&ae.selectionStart;['io','fb','rnIn','clMail','clCode','rkNick'].forEach(k=>{const e=document.getElementById(k);if(e)keep[k]=e.value});
   let h;
   if(S.phase==='tut')h=vTut();else if(S.phase==='bust')h=vBust();else if(S.phase==='win')h=vWin();else if(S.phase==='retire')h=vRetire();
   else h={home:vHome,market:vMarket,work:vWork,fin:vFin,life:vLife}[tab]();
@@ -2227,7 +2228,7 @@ const ACT={rdGo:x=>rdStart(x),mtOff:x=>{if(mtOwn(x))S.mt[x].off=!S.mt[x].off},fo
  erEq:x=>{S.erT=(S.erT||[]).filter(t=>S.t-t<720);const dc=Math.max(.4,.7-.1*S.erT.length);S.erT.push(S.t);const o={id:S.nid++,k:'er',n:'地方金主（緊急增資）',who:'地方金主',amt:+x,d:`估值 ${Math.round(dc*10)} 折`,disc:dc};S.offers=(S.offers||[]).concat([o]);S.modals=S.modals.filter(m=>m.title!=='🚑 財務急診');takeOffer(o.id)},
  ok:()=>{S.modals.shift()},
  tutStart,tutPick:x=>tutPick(+x),tutNext,tutFinish,fbMake,
- cheatTier:()=>{const t=S.tier||0;if(t>=4||S.jobs.length)return modal('先完工','<p>測試用的升級要在沒有施工中的工程時使用。</p>');S.rep=Math.max(S.rep,[50,65,75,85][t]);S.cash=Math.max(S.cash,[2e6,6e6,2e7,4e7][t]);S.loans=S.loans.filter(l=>l.kind!=='priv');S.done=Math.max(S.done,6);S.pubDone=Math.max(S.pubDone||0,3);S.bossSafe=true;
+ cheatTier:()=>{const t=S.tier||0;if(t>=4||S.jobs.length)return modal('先完工','<p>測試用的升級要在沒有施工中的工程時使用。</p>');S.cheat=1;S.rep=Math.max(S.rep,[50,65,75,85][t]);S.cash=Math.max(S.cash,[2e6,6e6,2e7,4e7][t]);S.loans=S.loans.filter(l=>l.kind!=='priv');S.done=Math.max(S.done,6);S.pubDone=Math.max(S.pubDone||0,3);S.bossSafe=true;
    if(t===0){S.won=true;S.tier=1;S.regT=S.t;S.decl={net:1e6,t:S.t};S.capital=1e6}
    else if(t===1){S.pe=true;S.peT=S.t;S.capital=Math.max(capitalNow(),3.6e6);S.tier=2;S.t2=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),3.6e6),t:S.t}}
    else if(t===2){S.capital=Math.max(capitalNow(),1.2e7);S.tier=3;S.t3=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),1.2e7),t:S.t}}
@@ -2288,7 +2289,7 @@ const ACT={rdGo:x=>rdStart(x),mtOff:x=>{if(mtOwn(x))S.mt[x].off=!S.mt[x].off},fo
  win3:()=>{if(S.tier===2&&GOAL3().every(x=>x[1])){S.phase='win';S.capital=Math.max(capitalNow(),12000000);S.tier=3;S.t3=S.t;S.tLast=S.t;S.regT=S.t;S.decl={net:Math.max(declNet(),12000000),t:S.t};refreshMarket();modal('乙等綜合營造業的新規則',`<ul class="cl"><li>單案上限 9,000 萬。案源開始出現<b>公共圖書館、道路拓寬、集合住宅、廠房、大型建案結構分包</b>。</li><li>承攬金額 5,000 萬以上，施工期間要派駐<b>工地主任</b>，而且不能兼其他工地。</li><li>工地越大，建議派駐人力越多（最多 3 人）；大案也開始出現混凝土試體、模板支撐、開挖鄰損等事件。</li><li>評鑑第一級的門檻提高為近一年完工 1.5 億。</li><li>工班上限 10 組，專長上限 8 級。</li></ul>`);S.phase='win'}},
  hirePE:()=>{if(!S.pe&&repN()>=50&&S.cash>=peFee()){S.pe=true;S.peT=S.t;expense(peFee());log(`聘請一位土木技師擔任專任工程人員，付證照費 ${W(peFee())}。`)}},
  ipoGo:()=>ipoGo(),
- gameMode:x=>{S.mode=x==='easy'?'easy':'real';S.modals=S.modals.filter(m=>m.title!=='選擇遊戲模式');log(`切換為${S.mode==='easy'?'輕鬆':'寫實'}模式。`)},
+ gameMode:x=>{S.mode=x==='easy'?'easy':'real';if(easy()&&S.t>1)S.ezT=S.t;S.modals=S.modals.filter(m=>m.title!=='選擇遊戲模式');log(`切換為${S.mode==='easy'?'輕鬆':'寫實'}模式。`)},
  modeAsk:()=>modeAsk(),
  unlockAsk:()=>fullModal(),
  tkProp:x=>{const j=S.mkt.find(q=>q.id===+x);if(j&&j.tk&&!tkWhyNot(j,S.jobs.length>=S.crews)&&(j.prop||0)<2&&useAp(2))j.prop=(j.prop||0)+1},
@@ -2348,6 +2349,7 @@ function migrate(){if(S&&S.staff){const seen=new Set();for(const f of S.staff){i
   if(S&&S.ppT!=null&&S.raiseT==null)S.raiseT=S.ppT;
   if(S&&S.jobs&&!S.fixSafeQC2){S.fixSafeQC2=1;S.jobs.forEach(p=>{delete p.qcGrand});const n=(S.staff||[]).filter(f=>f.k==='safe'&&S.jobs.some(p=>p.qcBy===f.id)).length;if(n&&S.modals)S.modals.push({title:'規則調整：一個人一種職務',body:`<p>同一個人在同一個工地不能同時是職安和品管。</p><p>目前有 ${n} 位職安管理員被指定為品管，他們在那個工地只算品管，<b>不再算公司的職安人數</b>，也沒有職安派駐的減損效果。工程完工後就恢復為職安。</p><p class="sub">公司職安人數不夠時，新工程會無法開工，可到「公司 → 人員」查看。</p>`})}
   try{fixSubFlags()}catch(e){}
+  try{rkFill()}catch(e){}
   {const fx=o=>{if(o&&UPOLD[o.who])o.who=UPOLD[o.who]};(S.jobs||[]).forEach(fx);(S.mkt||[]).forEach(fx);(S.offers||[]).forEach(o=>{if(o.who)o.who=o.who.replace('上林營造','穩穩來營造')});if(S.rel)for(const k in UPOLD)if(k in S.rel){S.rel[UPOLD[k]]=S.rel[k];delete S.rel[k]}const tx=x=>{if(x&&typeof x.label==='string')for(const k in UPOLD)x.label=x.label.split(k).join(UPOLD[k])};(S.recv||[]).forEach(tx);(S.claims||[]).forEach(tx)}
   if(S.skv!==2){let used=0;for(const k in S.sk)used+=S.sk[k]||0;const sk={};for(const k in SK)sk[k]=0;let free=0;if(S.origin){sk[ORIGIN[S.origin][1]]=1;free++}if(perk('est')){sk.est+=1;free++}
     const back=Math.max(0,used-free);S.sk=sk;S.sp+=back;S.skv=2;S.modals=S.modals||[];S.modals.push({title:'專長改版',body:`<p>專長細分成 12 項，最高 10 級，等級上限會隨公司升級開放。</p><p>你原本分配的 <b>${back} 點</b>已經退回，請到「公司」分頁重新分配。</p>`})}
@@ -2450,7 +2452,7 @@ Object.assign(ACT,{
  clHist:()=>{if(cu.hist){cu.hist=null;return}cRun(async()=>{cu.hist=await cApi('/rest/v1/save_history?select=id,firm,tier,gt,cash,saved_at&order=id.desc')||[]})},
  clOld:x=>cRun(async()=>{const r=(await cApi('/rest/v1/save_history?select=data&id=eq.'+(+x)))[0];if(r)await cRestore(r.data)}),
  clBak:()=>cRun(async()=>{const t=localStorage.getItem(CBAK);if(t)await cRestore(t)}),
- clOut:()=>{const at=C&&C.at;C={uid:C.uid,rev:C.rev,act:C.act,ts:C.ts,out:1};cSave();Object.assign(cu,{msg:'已登出，進度仍存在這台裝置。',hist:null,del:false,step:'mail',mail:''});cErr='';if(at)cReq('/auth/v1/logout?scope=local',{at,body:{}}).catch(()=>{})},
+ clOut:()=>{const at=C&&C.at;C={uid:C.uid,rev:C.rev,act:C.act,ts:C.ts,out:1};cSave();Object.assign(cu,{msg:'已登出，進度仍存在這台裝置。',hist:null,del:false,step:'mail',mail:''});rk.open=false;rk.d=null;cErr='';if(at)cReq('/auth/v1/logout?scope=local',{at,body:{}}).catch(()=>{})},
  clDel:()=>{if(!cu.del){cu.del=true;return}cu.del=false;cRun(async()=>{await cApi('/rest/v1/rpc/delete_account',{});C=null;cSave();Object.assign(cu,{hist:null,step:'mail',mail:'',msg:'帳號和雲端資料已刪除，這台裝置的進度還在。'})})},
  clUse:x=>{if(!cconf||cconf.busy)return;cconf.busy=true;cconf.msg='';cloudOv();(async()=>{try{if(x==='cloud'){const ok=await cPull();if(ok)cconf=null;else{cconf.busy=false;cconf.msg=cErr}}else{await cPush(true);cconf=null;cErr=''}cu.msg=cconf?'':'已同步。'}catch(e){if(e.k==='out')cconf=null;else{cconf.busy=false;cconf.msg=cMsg(e)}cErr=cMsg(e)}cDraw()})()}
 });
@@ -2461,6 +2463,34 @@ const cloudAct=a=>{if(!cloudOn()||/^(cl[A-Z]|tab$|ltab$|verCheck$|a2hsOk$|bkLate
 document.addEventListener('visibilitychange',()=>{if(cloudOn())cloudSync()});
 window.addEventListener('storage',e=>{if(e.key===CKEY)cLoad()});
 setInterval(()=>{if(!document.hidden)cloudSync()},120000);
+// ===== 排行榜（自願參加；成績由伺服器從雲端存檔算出，見 cloud/rank.sql）=====
+// S.rk＝每個遊戲年度的完工金額與淨利；S.ezT＝最後一次處於輕鬆模式的時間；S.cheat＝用過測試升級
+function rkYear(pl){const y=Math.floor(S.t/360),a=(y-1)*360;(S.rk=S.rk||[]).push({y,tier:S.tier||0,rev:(S.comp||[]).filter(c=>c.t>=a&&c.t<y*360).reduce((x,c)=>x+c.price,0),pl:Math.round(pl),e:S.ezT!=null&&S.ezT>=a?1:0})}
+function rkFill(){if(!S||S.phase==='tut')return;if(S.ezT===undefined)S.ezT=S.mode==='easy'&&S.t>1?S.t:null;if(S.rk)return;
+  const at=t=>S.t4&&t>=S.t4?4:S.t3&&t>=S.t3?3:S.t2&&t>=S.t2?2:Math.min(1,S.tier||0);S.rk=[];
+  (S.plHist||[]).forEach(h=>{const y=Math.floor(h.t/360),a=(y-1)*360;if(y<1)return;const o={y,tier:at(h.t-1),pl:Math.round(h.pl),e:S.mode==='easy'?1:0};if(a>=S.t-1800)o.rev=(S.comp||[]).filter(c=>c.t>=a&&c.t<y*360).reduce((x,c)=>x+c.price,0);S.rk.push(o)})}
+let rk={open:false,b:'rev',m:null,t:null,d:null,busy:false,msg:'',nick:'',edit:false,out:false};
+const RKB={fast:'🏃 最快升甲等',rev:'💰 年度營業額',pl:'📈 年度獲利'};
+const rkVal=v=>rk.b==='fast'?`${Math.floor(v/360)} 年 ${Math.floor(v%360/30)} 個月`:W(+v);
+async function rkLoad(){rk.busy=true;rk.msg='';cDraw();const q=[rk.b,rk.m,rk.t].join();try{const d=await cApi('/rest/v1/rpc/rank_board',{p_board:rk.b,p_mode:rk.m,p_tier:rk.b==='fast'?4:rk.t});if(q===[rk.b,rk.m,rk.t].join())rk.d=d}catch(e){rk.d=null;rk.msg=e.k==='bad'?'排行榜暫時不能用，請稍後再試。':cMsg(e)}rk.busy=false;cDraw()}
+function vRank(){if(!cloudOn())return '';if(C===null)cLoad();const hd='<h2>🏅 排行榜</h2>',al=rk.msg?`<div class="alert" role="status">${rk.msg}</div>`:'';
+  if(!cIn())return `<div class="card">${hd}<span class="sub">比誰最快升甲等、誰的年度營業額和獲利最高。登入雲端存檔後就能看榜和參加。</span>${btn('clGo','去登入')}</div>`;
+  if(!rk.open)return `<div class="card">${hd}<span class="sub">比誰最快升甲等、誰的年度營業額和獲利最高。</span>${btn('clRkOpen','看排行榜')}</div>`;
+  const sel=(a,L,cur)=>`<div class="row">${L.map(([k,n])=>btn(a,n,{arg:k,o:String(k)!==String(cur)})).join('')}</div>`,d=rk.d,me=d&&d.me&&d.me.joined?d.me:null;
+  let rows=d?d.rows.slice():[];if(d&&rk.b==='rev')RIVALS.filter(r=>r.st!=='big'||rk.t>=2).forEach(r=>rows.push({npc:1,nick:r.n,v:Math.round(RV_BASE[rk.t]*r.f)}));if(rk.b==='rev')rows.sort((a,b)=>b.v-a.v);
+  const list=d?(rows.length?`<div class="stack">${rows.map(x=>`<div class="row" style="flex-wrap:nowrap;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:${x.me?'#ffe8a3':'var(--bg)'}"><b style="min-width:30px;text-align:center">${x.npc?'—':x.r<=3?['🥇','🥈','🥉'][x.r-1]:x.r}</b><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(x.nick)}</b>${x.me?'（你）':''}${x.npc?' <span class="chip">電腦</span>':''}<br><span class="sub">${x.npc?'遊戲裡的同業，不計名次':esc(x.firm||'')+(x.yr?`・第 ${x.yr} 年`:'')}</span></span><b style="white-space:nowrap">${rkVal(x.v)}</b></div>`).join('')}</div>`:'')+(!d.total?'<span class="sub">這個榜還沒有玩家上榜，第一名等你來拿。</span>':`<span class="sub">共 ${d.total} 位玩家${d.mine?`，你是第 ${d.mine.r} 名`:me?'，你還沒有這一榜的成績':''}。</span>`):rk.busy?'<span class="sub">讀取中…</span>':'';
+  const join=!d?'':me&&!rk.edit?`<span class="sub">你的暱稱：<b>${esc(me.nick)}</b>${me.hidden?'（目前被版主隱藏，其他人看不到）':''}。成績會跟著雲端存檔自動更新。</span><div class="row">${btn('clRkEdit','改暱稱',{o:1})}${btn('clRkLeave',rk.out?'再按一次，刪除暱稱和成績':'退出排行榜',{o:1})}</div>`
+   :`<label for="rkNick">${me?'新的暱稱':'取一個暱稱參加'}</label><input type="text" id="rkNick" maxlength="12" value="${esc(rk.nick||(me?me.nick:''))}" placeholder="2 到 12 個字，請不要用本名" style="font-size:16px"><span class="sub">參加後，其他登入的玩家會看到你的<b>暱稱、公司名稱和成績</b>，不會看到 Email。隨時可以退出並刪除。</span><div class="row">${btn('clRkJoin',me?'儲存暱稱':'參加排行榜',{dis:rk.busy})}${me?btn('clRkEdit','取消',{o:1}):''}</div>`;
+  return `<div class="card">${hd}${sel('clRkB',Object.entries(RKB),rk.b)}${sel('clRkM',[['real','🏗️ 寫實'],['easy','🌤️ 輕鬆']],rk.m)}${rk.b==='fast'?'':sel('clRkT',[[1,'土木'],[2,'丙等'],[3,'乙等'],[4,'甲等']],rk.t)}
+  <span class="sub">${{fast:'從開業到登記甲等的遊戲天數，越短越前面。只收第一段人生。',rev:'單一遊戲年度的完工金額，依當年年底的公司等級分組。',pl:'單一遊戲年度的公司淨利，依當年年底的公司等級分組。'}[rk.b]}</span>${list}${al}${join}</div>`}
+Object.assign(ACT,{
+ clRkOpen:()=>{rk.open=true;rk.m=rk.m||(easy()?'easy':'real');rk.t=rk.t||Math.max(1,S.tier||0);rkLoad()},
+ clRkB:x=>{rk.b=x;rk.d=null;rkLoad()},clRkM:x=>{rk.m=x;rk.d=null;rkLoad()},clRkT:x=>{rk.t=+x;rk.d=null;rkLoad()},
+ clRkEdit:()=>{rk.edit=!rk.edit;rk.nick='';rk.msg='';rk.out=false},
+ clRkJoin:()=>{const n=(rk.nick||(rk.d&&rk.d.me&&rk.d.me.nick)||'').trim();if(n.length<2){rk.msg='暱稱要 2 到 12 個字。';return}rk.busy=true;(async()=>{let m='';try{if(cLocal())await cPush(false);const r=await cApi('/rest/v1/rpc/rank_join',{p_nick:n});if(r&&r.ok){rk.edit=false;rk.nick=''}else m={format:'暱稱要 2 到 12 個字，不能有網址或 @ < > 等符號。',reserved:'這個暱稱保留給遊戲使用，請換一個。',taken:'這個暱稱有人用了，請換一個。'}[r&&r.err]||'沒有成功，請再試一次。'}catch(e){m=cMsg(e)}if(m){rk.busy=false;rk.msg=m;cDraw()}else await rkLoad()})()},
+ clRkLeave:()=>{if(!rk.out){rk.out=true;return}rk.out=false;(async()=>{try{await cApi('/rest/v1/rpc/rank_leave',{});await rkLoad()}catch(e){rk.msg=cMsg(e);cDraw()}})()}
+});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='rkNick')rk.nick=e.target.value});
 window.__g={get S(){return S},get M(){return M},advance,ACT};
 // 版本檢查：主畫面捷徑常停在舊版，回到遊戲或每 10 分鐘比對一次線上版本
 let newVer=null,_verT=0;
