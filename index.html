@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.33.1';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.34.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1195,7 +1195,7 @@ function splash(){try{if(window.__splashed)return;window.__splashed=1;const d=do
 function vTut(){
   const i=S.tut;
   if(i===1)return vCh1();
-  if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}${M.fuSeen?`<div class="alert">${btn('fuSkip',S.fuSkip?'☑ 沿用穩健開局，跳過福安街':'☐ 沿用穩健開局，跳過福安街',{o:1})}<span class="sub">走過一次福安街了。勾選後直接用「先做外帶＋轉介阿榮」的結果開張：開張現金 36 萬、阿月姨尾款 8 萬，保留阿月姨與阿榮的人情。</span></div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).filter(([k,o])=>!o[3]||(M.ends||[]).length).map(([k,o])=>btn('tutStart',`${o[3]?'🆕 ':''}${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}${o[4]?'；'+o[4]:''}</small>`,{arg:k,o:1})).join('')}</div></div>`;
+  if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}${M.fuSeen?`<div class="alert">${btn('fuSkip',S.fuSkip?'☑ 沿用穩健開局，跳過福安街':'☐ 沿用穩健開局，跳過福安街',{o:1})}<span class="sub">走過一次福安街了。勾選後直接用「先做外帶＋轉介阿榮」的結果開張：開張現金 36 萬、阿月姨尾款 8 萬，保留阿月姨與阿榮的人情。</span></div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).filter(([k,o])=>!o[3]||(M.ends||[]).length).map(([k,o])=>btn('tutStart',`${o[3]?'🆕 ':''}${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}${o[4]?'；'+o[4]:''}</small>`,{arg:k,o:1})).join('')}</div></div>${vCloud()}`;
   if(i===TUT.length-1)return `<div class="card">${(M.lives||[]).some(l=>/破產|倒閉/.test(l.end||''))?ill('ev_comeback','東山再起',1):''}<h2>自立門戶</h2><p class="story">${S.fu?'福安街的兩間店都開了。你回到工程行，和阿坤師把招牌掛上去。':'阿坤師把工具箱放上你的機車：「你出來做，我跟你。」'}\n\n工程行只能做分包和私人小修繕；三年的施工經驗，是日後申請土木包工業的資格。</p><label for="firm">工程行的名字</label><input type="text" id="firm" maxlength="12" value="${esc(S.name)}工程行">${btn('tutFinish','開張')}</div>`;
   const sc=TUT[i];
   return `<div class="card"><span class="chip">第一章　${i} / ${TUT.length-2}</span><h2>${sc.t}</h2><p class="story">${sc.x(S)}</p>${S.tutR?`<div class="alert story">${S.tutR}</div>${btn('tutNext','繼續')}`:`<div class="stack">${sc.ch.map((c,k)=>btn('tutPick',c.l,{arg:k,o:1})).join('')}</div>`}</div>`;
@@ -1398,9 +1398,9 @@ function offReport(real,days,c0,in0,d0,pg0){const inc=(S.flowIn||0)-in0,dc=S.cas
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isStandalone=()=>{try{return !!(navigator.standalone||window.matchMedia('(display-mode: standalone)').matches)}catch(e){return false}};
 const DAYMS=864e5;
-function vSaveGuard(){if(isStoreBuild()||S.phase!=='play'||(S.done||0)<1)return '';const now=Date.now();let h='';
+function vSaveGuard(){const cq=vCloudAsk();if(isStoreBuild()||S.phase!=='play'||(S.done||0)<1)return cq;const now=Date.now();let h=cq;
   if(isIOS()&&!isStandalone()&&now>=(M.a2hsT||0))h+=`<div class="alert">${say('mei','老闆，iPhone 的 Safari 只要 7 天沒打開，就可能把遊戲進度清掉。按下方「分享」→「加入主畫面」，從主畫面開就不會被清。')}<div class="row">${btn('a2hsOk','知道了',{o:1})}</div></div>`;
-  if(M.bkT==null)M.bkT=now;if(now-M.bkT>=5*DAYMS&&now>=(M.bkSnooze||0))h+=`<div class="alert">${say('mei',`已經 ${Math.floor((now-M.bkT)/DAYMS)} 天沒有下載存檔了。下載一份存起來（可以直接傳到 LINE），換手機或資料被清都還救得回來。`)}<div class="row">${btn('saveFile','📤 下載存檔')}${btn('bkLater','晚點再說',{o:1})}</div></div>`;
+  if(M.bkT==null)M.bkT=now;if(!(cloudOn()&&cIn()&&now-(C.ts||0)<5*DAYMS)&&now-M.bkT>=5*DAYMS&&now>=(M.bkSnooze||0))h+=`<div class="alert">${say('mei',`已經 ${Math.floor((now-M.bkT)/DAYMS)} 天沒有下載存檔了。下載一份存起來（可以直接傳到 LINE），換手機或資料被清都還救得回來。`)}<div class="row">${btn('saveFile','📤 下載存檔')}${btn('bkLater','晚點再說',{o:1})}</div></div>`;
   return h}
 function vHome(){
   const it=inboxItems();
@@ -1629,7 +1629,7 @@ function vLife(){
   <span class="sub">目前公司階段，每項專長最多 ${skCap()} 級（最高 10 級，隨公司升級開放）。第 1～3 級每級 1 點，第 4～6 級 2 點，第 7 級起 3 點。專長點數有兩個來源：完工累積經驗（下一點還要 ${Math.max(0,xpNeed()-S.xp).toFixed(1)} 經驗；品質 85 以上一件算 2，其他算 1），或去上課，每 ${STUDY_N} 次換 1 點（目前 ${S.studyN||0}／${STUDY_N}）。</span>
   ${SKC.map(([cn,ks])=>`<b>${cn}</b><div class="stack">${ks.map(k=>{const v=SK[k],l=lv0(k),c=skCost(l);return `<div class="row"><span style="flex:1"><b>${v[0]}</b> ${l} 級 ${'●'.repeat(l)}${'○'.repeat(Math.max(0,skCap()-l))}<br><span class="sub">${v[1]}</span>${skLine(k,l)}</span>${skOpen(k)?btn('skill',l>=skCap()?'已達上限':`升級（${c} 點）`,{arg:k,o:1,dis:S.sp<c||l>=skCap()}):`<span class="chip">🔒 ${['','土木包工業','丙等'][SKT[k]]}開放</span>`}</div>`}).join('')}</div>`).join('')}</div>
 `:lt==='pol'?`${vPolicy()}`:lt==='ach'?`${vAch()}  <div class="card"><h2>人生年表</h2>${M.lives.length?`<div class="kv">${M.lives.map(l=>`<span>第 ${l.n} 段　${esc(l.firm||'')}</span><span>${l.months} 個月，${l.done} 件，${l.end}</span>`).join('')}</div>`:'<span class="sub">這是你的第一段人生。</span>'}<span class="sub">人生閱歷 ${M.pts} 點${M.perks.length?'　傳承：'+M.perks.map(id=>PERKS.find(p=>p.id===id).n).join('、'):''}</span></div>
-`:`  <div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置裡。要換裝置或備份，可以下載存檔檔案，用 LINE、Email 或雲端硬碟傳到另一台裝置再讀取。版本 ${VERSION}</span>
+`:`  ${vCloud()}<div class="card"><h2>存檔</h2><span class="sub">進度存在這台裝置裡。要換裝置或備份，可以下載存檔檔案，用 LINE、Email 或雲端硬碟傳到另一台裝置再讀取。版本 ${VERSION}</span>
   <div class="row">${btn('saveFile','📤 下載存檔')}<label class="btn o" for="lf" role="button" tabindex="0">📥 讀取存檔檔案</label></div>
   ${pendLoad?`<div class="alert">要讀取這個存檔嗎？<br><b>${esc(pendLoad.info)}</b><br>目前這台裝置上的進度會被取代。<div class="row">${btn('loadFile','確認讀取')}${btn('loadCancel','取消',{o:1})}</div></div>`:''}
   <div class="row">${btn('verCheck','🔄 檢查更新',{o:1})}</div>
@@ -1696,7 +1696,7 @@ function render(){try{syncFirm()}catch(e){}
 if(S&&S.phase==='play'&&!S.modeFix){S.modeFix=1;if(S.mode!=null&&(S.log||[]).some(l=>/切換為(寫實|輕鬆)模式/.test(l&&l.m||'')))S.mode=null}
  if(S&&S.phase==='play'&&S.mode==null){S.mode=S.t>1?'real':'easy';modeAsk()}
   dirty=false;const main=document.getElementById('main'),tabs=document.getElementById('tabs');
-  const keep={},ae=document.activeElement,aeId=ae&&ae.id,sel=ae&&ae.selectionStart;['io','fb','rnIn'].forEach(k=>{const e=document.getElementById(k);if(e)keep[k]=e.value});
+  const keep={},ae=document.activeElement,aeId=ae&&ae.id,sel=ae&&ae.selectionStart;['io','fb','rnIn','clMail','clCode'].forEach(k=>{const e=document.getElementById(k);if(e)keep[k]=e.value});
   let h;
   if(S.phase==='tut')h=vTut();else if(S.phase==='bust')h=vBust();else if(S.phase==='win')h=vWin();else if(S.phase==='retire')h=vRetire();
   else h={home:vHome,market:vMarket,work:vWork,fin:vFin,life:vLife}[tab]();
@@ -2327,7 +2327,7 @@ document.addEventListener('change',e=>{if(!e.target||e.target.id!=='lf'||!e.targ
   if(file.size>5e6){ioMsg='這個檔案太大，不像是築夢人生的存檔。';dirty=true;render();return}
   const fr=new FileReader();fr.onload=()=>{const t=fr.result;try{const d=parseSave(t);pendLoad={d,info:saveInfo(d)};ioMsg=''}catch(err){pendLoad=null;ioMsg='這個檔案讀不出來，請確認是從「下載存檔」得到的檔案。'}dirty=true;render()};fr.readAsText(file)});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&e.target.getAttribute('for')==='lf'){e.preventDefault();document.getElementById('lf').click()}});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(!f)return;sfx('tap');buzz(8);if(b.dataset.a!=='reset')resetArm=false;f(b.dataset.x);dirty=true;save();render()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(!f)return;sfx('tap');buzz(8);if(b.dataset.a!=='reset')resetArm=false;f(b.dataset.x);cloudAct(b.dataset.a);dirty=true;save();render()});
 function save(){try{checkAch();if(!M.start)M.start=Date.now();M.maxTier=Math.max(M.maxTier||0,S.tier||0);localStorage.setItem(KEY,JSON.stringify({M,S}))}catch(e){}}
 function tick(){
   const now=Date.now();
@@ -2363,9 +2363,103 @@ function start(hot){
   if(hot&&hot.S&&(!d||!d.S||hot.S.last>=d.S.last))d=hot;
   if(d&&d.S&&d.M){M=d.M;S=d.S;migrate();if(S.phase!=='tut')betaWelcome()}else newRun(false);
   try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(()=>({M,S}))}catch(e){}
-  splash();tick();setInterval(tick,500);setInterval(save,10000);
+  splash();tick();cloudSync();setInterval(tick,500);setInterval(save,10000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else tick()});
 }
+// ===== 雲端存檔（選用登入，Email 驗證碼）。資料表與權限見 cloud/schema.sql =====
+// key 是可公開的 publishable key；玩家只能讀寫自己的資料，由資料庫權限把關。
+const CLOUD={open:false,url:'https://melmfhgdgagmxhefvvpj.supabase.co',key:'sb_publishable_xzuz2SR_YsL6mgl6QmDTpw_DlALI7El'};// open:false＝只有網址加過 ?cloud=1 的裝置看得到
+const CKEY='zhumeng-cloud-v1',CBAK='zhumeng-save-bak';
+const cloudOn=()=>{if(CLOUD.open)return true;try{if(/[?&]cloud=1/.test(location.search))localStorage.setItem('zhumeng-cloud-on','1');return localStorage.getItem('zhumeng-cloud-on')==='1'}catch(e){return false}};
+let C=null,cu={step:'mail',mail:'',code:'',msg:'',busy:false,hist:null,del:false,wait:0},cconf=null,cBusy=false,cErr='';
+// C＝{at,rt,exp,uid,mail,rev,act,ts}；rev＝上次同步的雲端版次，act＝之後玩家操作過幾次
+const cLoad=()=>{try{C=JSON.parse(localStorage.getItem(CKEY)||'null')}catch(e){C=null}return C};
+const cSave=()=>{try{C?localStorage.setItem(CKEY,JSON.stringify(C)):localStorage.removeItem(CKEY)}catch(e){}};
+const cIn=()=>!!(C&&C.rt);
+const cDraw=()=>{dirty=true;render();cloudOv()};
+const verGt=(a,b)=>{const x=String(a||'0').split('.').map(Number),y=String(b||'0').split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false};
+class CloudErr extends Error{constructor(k,s,b){super(k);this.k=k;this.s=s;this.b=b||{}}}
+async function cReq(path,o={}){let r;try{r=await fetch(CLOUD.url+path,{method:o.body?'POST':'GET',cache:'no-store',headers:Object.assign({apikey:CLOUD.key,'Content-Type':'application/json'},o.at?{Authorization:'Bearer '+o.at}:{}),body:o.body?JSON.stringify(o.body):undefined})}catch(e){throw new CloudErr('net')}
+  const t=await r.text();let b=null;try{b=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok)throw new CloudErr(r.status===401?'auth':r.status===429?'rate':r.status>=500?'net':'bad',r.status,b);return b}
+function cTokens(b){C=Object.assign(C||{},{at:b.access_token,rt:b.refresh_token,exp:Date.now()+(b.expires_in||3600)*1000});delete C.out;if(b.user){C.uid=b.user.id;C.mail=b.user.email}cSave()}
+async function cRefresh(){const old=C.rt;
+  try{cTokens(await cReq('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:old}}))}
+  catch(e){if(e.k==='net'||e.k==='rate')throw e;cLoad();if(C&&C.rt&&C.rt!==old)return;// 另一個分頁已經換過
+    if(C){C.rt='';C.at='';cSave()}throw new CloudErr('out')}}
+async function cApi(path,body){cLoad();if(!cIn())throw new CloudErr('out');if(Date.now()>C.exp-60000)await cRefresh();
+  try{return await cReq(path,{at:C.at,body})}catch(e){if(e.k!=='auth')throw e;await cRefresh();return cReq(path,{at:C.at,body})}}
+const cMsg=e=>({net:'連不上雲端，進度已存在這台裝置，之後會自動重試。',rate:'操作太頻繁，請過一會兒再試。',out:'登入已過期，請重新登入。進度仍存在這台裝置。',auth:'登入已過期，請重新登入。'}[e&&e.k]||'雲端暫時有問題，進度仍存在這台裝置。');
+const cInfo=()=>({firm:S.firm||'',tier:S.tier||0,gt:Math.floor(S.t||0),cash:Math.round(S.cash||0),done:S.done||0,life:M.life||1,ver:VERSION});
+const cDesc=o=>`<b>${esc(o.firm||'（未命名）')}</b><br>${TIERN[o.tier||0]||''}・第 ${Math.floor((o.gt||0)/360)+1} 年 ${Math.floor((o.gt||0)%360/30)+1} 月・現金 ${W(+o.cash||0)}`;
+const cTime=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`};
+const cLocal=()=>S&&S.phase!=='tut';
+function cApply(txt,rev){let d;try{d=parseSave(txt)}catch(e){cErr='雲端存檔讀不出來，沒有更動這台裝置的進度。';return false}
+  if(verGt(d.v,VERSION)){cErr='雲端存檔來自較新的版本，請先到「公司 → 設定」按「檢查更新」。';return false}
+  if(cLocal()){save();try{localStorage.setItem(CBAK,saveBlob())}catch(e){}}
+  const last=d.S.last;applySave(d);S.last=Math.min(last||Date.now(),Date.now());// 保留離線時間，照常結算離開期間的進度
+  C.rev=rev;C.act=0;C.ts=Date.now();cSave();save();pendLoad=null;cErr='';return true}
+async function cPush(force){cLoad();const act=C.act||0,uid=C.uid,b=await cApi('/rest/v1/rpc/push_save',{p_base:C.rev||0,p_data:saveBlob(),p_info:cInfo(),p_force:!!force});
+  if(!C||C.uid!==uid)return false;if(!b||!b.ok)return false;C.rev=b.rev;C.act=Math.max(0,(C.act||0)-act);C.ts=Date.now();cSave();return true}
+// 同步：雲端較新 → 這台沒有新操作就直接用雲端，有就讓玩家選；雲端沒變 → 有新操作才上傳（單純掛著不上傳）
+async function cloudSync(man){if(!cloudOn()||cBusy||cconf||!S)return;cLoad();if(!cIn())return;cBusy=true;
+  try{const rows=await cApi('/rest/v1/saves?select=rev,firm,tier,gt,cash,ver,updated_at'),r=rows&&rows[0];
+    if(!r){if(cLocal())await cPush(false)}
+    else if(r.rev!==C.rev){const first=C.rev==null;
+      if((first&&!cLocal())||(!first&&!(C.act>0)))await cPull();
+      else cconf={r}}
+    else if(cLocal()&&(C.act>0||man)){if(!await cPush(false)){cBusy=false;return cloudSync(man)}}
+    if(!cconf&&!cErr.startsWith('雲端存檔'))cErr='';
+    if(man&&!cErr&&!cconf)cu.msg='已同步。'}
+  catch(e){cErr=cMsg(e)}
+  finally{cBusy=false}
+  if(man||cconf)cDraw()}
+async function cPull(){const rows=await cApi('/rest/v1/saves?select=rev,data'),r=rows&&rows[0];if(r&&cApply(r.data,r.rev)){cDraw();tick();return true}cDraw();return false}
+function cloudOv(){let el=document.getElementById('cloudov');if(!cconf){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='cloudov';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','選擇要保留的進度');el.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(20,30,36,.55);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(el)}
+  el.innerHTML=`<div class="card" style="max-width:440px;width:100%;max-height:86%;overflow:auto"><h2>兩邊的進度不一樣，要用哪一份？</h2>
+  <div class="alert" style="background:var(--bg);color:var(--ink)">☁️ 雲端（${cTime(cconf.r.updated_at)} 上傳）<br>${cDesc(cconf.r)}${btn('clUse','用雲端的進度',{arg:'cloud',dis:cconf.busy})}</div>
+  <div class="alert" style="background:var(--bg);color:var(--ink)">📱 這台裝置<br>${cDesc(cInfo())}${btn('clUse','用這台的進度',{arg:'local',dis:cconf.busy})}</div>
+  <span class="sub">沒選的那一份會先備份，之後可以在「公司 → 設定 → 雲端存檔」找回來。</span>${cconf.msg?`<div class="alert">${cconf.msg}</div>`:''}</div>`}
+function vCloud(){if(!cloudOn())return '';if(C===null)cLoad();const m=cu.msg||cErr,al=m?`<div class="alert" role="status">${m}</div>`:'';
+  if(!cIn()){const why=C&&C.uid&&!C.out?'登入已過期，請重新登入。':'登入後，換手機或清掉瀏覽器資料，進度都還在。不登入也能照常玩。';
+    if(cu.step==='code')return `<div class="card" id="cloudcard" style="scroll-margin-top:175px"><h2>☁️ 雲端存檔</h2><span class="sub">驗證碼已寄到 <b>${esc(cu.mail)}</b>，沒看到請找垃圾郵件匣。</span><label for="clCode">Email 裡的驗證碼</label><input type="text" id="clCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" value="${esc(cu.code)}" style="font-size:20px;letter-spacing:.2em">${al}<div class="row">${btn('clVerify',cu.busy?'處理中…':'登入',{dis:cu.busy})}${btn('clBack','換 Email／重寄',{o:1,dis:cu.busy})}</div></div>`;
+    return `<div class="card" id="cloudcard" style="scroll-margin-top:175px"><h2>☁️ 雲端存檔</h2><span class="sub">${why}</span><label for="clMail">Email</label><input type="text" id="clMail" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="120" value="${esc(cu.mail||(C&&C.mail)||'')}" placeholder="name@example.com" style="font-size:16px">${al}${btn('clSend',cu.busy?'寄送中…':'寄驗證碼給我',{dis:cu.busy})}<span class="sub">不用設密碼。Email 只用來登入，不會寄廣告信。登入即表示你同意<a href="https://franklin7086.github.io/zhumeng/privacy.html" target="_blank" rel="noopener">隱私權政策</a>。</span></div>`}
+  let bak=false;try{bak=!!localStorage.getItem(CBAK)}catch(e){}
+  return `<div class="card" id="cloudcard" style="scroll-margin-top:175px"><h2>☁️ 雲端存檔</h2><span class="sub">已登入：<b>${esc(C.mail||'')}</b><br>${C.ts?`上次同步 ${cTime(C.ts)}${C.act?'，之後有新的進度，會自動上傳':''}`:'尚未同步'}</span>${al}
+  <div class="row">${btn('clSync','立即同步')}${btn('clHist',cu.hist?'收起舊版本':'找回舊版本',{o:1})}</div>
+  ${cu.hist?`<div class="stack">${bak?btn('clBak','這台裝置上次被取代的進度<small>套用雲端進度前自動留下的備份</small>',{o:1}):''}${cu.hist.map(h=>btn('clOld',`${esc(h.firm||'（未命名）')}・${cTime(h.saved_at)}<small>${TIERN[h.tier||0]||''}・第 ${Math.floor((h.gt||0)/360)+1} 年 ${Math.floor((h.gt||0)%360/30)+1} 月・現金 ${W(+h.cash||0)}</small>`,{arg:h.id,o:1})).join('')}${!cu.hist.length&&!bak?'<span class="sub">還沒有舊版本。大約每天會留一份，最多 5 份。</span>':'<span class="sub">點一下就會換成那一份，目前的進度會先備份。</span>'}</div>`:''}
+  <div class="row">${btn('clOut','登出',{o:1})}${btn('clDel',cu.del?'再按一次，永久刪除':'刪除帳號',{o:1})}</div>${cu.del?'<div class="alert">會刪除你的 Email、雲端存檔和所有備份，無法復原。這台裝置上的進度會保留。</div>':''}</div>`}
+// 首頁提醒：完成第一案後才出現，按「先不用」14 天內不再問
+function vCloudAsk(){if(!cloudOn()||S.phase!=='play'||(S.done||0)<1)return '';if(C===null)cLoad();if(cIn())return '';
+  if(C&&C.uid&&!C.out)return `<div class="alert">${say('mei','老闆，雲端存檔的登入過期了，進度現在只存在這台裝置。')}<div class="row">${btn('clGo','重新登入')}</div></div>`;
+  if(Date.now()<(M.clT||0))return '';return `<div class="alert">${say('mei','第一件案子完成了！要不要用 Email 登入，把進度存到雲端？換手機也能接著玩。')}<div class="row">${btn('clGo','登入保存進度')}${btn('clNo','先不用',{o:1})}</div></div>`}
+const cRun=async f=>{if(cu.busy)return;cu.busy=true;cu.msg='';cDraw();try{await f()}catch(e){cu.msg=cMsg(e)}cu.busy=false;cDraw()};
+Object.assign(ACT,{
+ clGo:()=>{tab='life';S.ltab='set';setTimeout(()=>{const e=document.getElementById('cloudcard');if(e&&e.scrollIntoView)e.scrollIntoView({block:'start'})},0)},
+ clNo:()=>{M.clT=Date.now()+14*DAYMS},
+ clSend:()=>{const m=(cu.mail||(C&&C.mail)||'').trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){cu.msg='請輸入正確的 Email。';return}cu.mail=m;
+  const w=Math.ceil((cu.wait-Date.now())/1000);if(w>0&&cu.sent===m){cu.step='code';cu.msg=`剛剛寄過了，${w} 秒後可以再寄。`;return}
+  cRun(async()=>{try{await cReq('/auth/v1/otp',{body:{email:m,create_user:true}})}catch(e){if(e.k==='bad'||e.k==='auth'){cu.msg='驗證碼寄不出去，請確認 Email，或稍後再試。';return}if(e.k==='net'){cu.msg='連不上網路，驗證碼沒有寄出。';return}throw e}cu.step='code';cu.code='';cu.sent=m;cu.wait=Date.now()+60000})},
+ clBack:()=>{cu.step='mail';cu.code='';cu.msg=''},
+ clVerify:()=>{const k=cu.code.replace(/\D/g,'');if(k.length<6){cu.msg='請輸入 Email 裡的驗證碼。';return}
+  cRun(async()=>{let b;try{b=await cReq('/auth/v1/verify',{body:{type:'email',email:cu.mail,token:k}})}catch(e){if(e.k==='net'){cu.msg='連不上網路，請再試一次。';return}if(e.k==='rate')throw e;cu.msg='驗證碼不對或已過期，請再試一次或重寄。';return}
+   cLoad();const uid=b.user&&b.user.id;if(C&&C.uid!==uid)C=null;cTokens(b);if(C.act==null)C.act=0;cSave();Object.assign(cu,{step:'mail',code:'',hist:null,del:false});cErr='';await cloudSync(true)})},
+ clSync:()=>{cu.msg='同步中…';cErr='';cloudSync(true).then(()=>{if(cu.msg==='同步中…'){cu.msg='';cDraw()}})},
+ clHist:()=>{if(cu.hist){cu.hist=null;return}cRun(async()=>{cu.hist=await cApi('/rest/v1/save_history?select=id,firm,tier,gt,cash,saved_at&order=id.desc')||[]})},
+ clOld:x=>cRun(async()=>{const r=(await cApi('/rest/v1/save_history?select=data&id=eq.'+(+x)))[0];if(r)await cRestore(r.data)}),
+ clBak:()=>cRun(async()=>{const t=localStorage.getItem(CBAK);if(t)await cRestore(t)}),
+ clOut:()=>{const at=C&&C.at;C={uid:C.uid,rev:C.rev,act:C.act,ts:C.ts,out:1};cSave();Object.assign(cu,{msg:'已登出，進度仍存在這台裝置。',hist:null,del:false,step:'mail',mail:''});cErr='';if(at)cReq('/auth/v1/logout?scope=local',{at,body:{}}).catch(()=>{})},
+ clDel:()=>{if(!cu.del){cu.del=true;return}cu.del=false;cRun(async()=>{await cApi('/rest/v1/rpc/delete_account',{});C=null;cSave();Object.assign(cu,{hist:null,step:'mail',mail:'',msg:'帳號和雲端資料已刪除，這台裝置的進度還在。'})})},
+ clUse:x=>{if(!cconf||cconf.busy)return;cconf.busy=true;cconf.msg='';cloudOv();(async()=>{try{if(x==='cloud'){const ok=await cPull();if(ok)cconf=null;else{cconf.busy=false;cconf.msg=cErr}}else{await cPush(true);cconf=null;cErr=''}cu.msg=cconf?'':'已同步。'}catch(e){if(e.k==='out')cconf=null;else{cconf.busy=false;cconf.msg=cMsg(e)}cErr=cMsg(e)}cDraw()})()}
+});
+async function cRestore(txt){const rev=C.rev;if(!cApply(txt,rev)){cu.msg=cErr;return}C.act=1;cSave();await cPush(true);cu.hist=null;cu.msg='已換成選擇的版本。'}
+document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i==='clMail')cu.mail=e.target.value;if(i==='clCode')cu.code=e.target.value});
+// 玩家的操作才算新進度；切換分頁、登入登出不算
+const cloudAct=a=>{if(!cloudOn()||/^(cl[A-Z]|tab$|ltab$|verCheck$|a2hsOk$|bkLater$|saveFile$|export$)/.test(a))return;if(C===null)cLoad();if(C&&C.uid){C.act=(C.act||0)+1;cSave()}};
+document.addEventListener('visibilitychange',()=>{if(cloudOn())cloudSync()});
+window.addEventListener('storage',e=>{if(e.key===CKEY)cLoad()});
+setInterval(()=>{if(!document.hidden)cloudSync()},120000);
 window.__g={get S(){return S},get M(){return M},advance,ACT};
 // 版本檢查：主畫面捷徑常停在舊版，回到遊戲或每 10 分鐘比對一次線上版本
 let newVer=null,_verT=0;
