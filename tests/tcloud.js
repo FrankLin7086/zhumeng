@@ -30,7 +30,7 @@ function dev(q='?cloud=1'){const vc=new VirtualConsole();vc.on('jsdomError',e=>e
     act(){o.w.document.querySelector('#tabs [data-x=life]').click();o.click('[data-a=ltab][data-x=pol]');const b=[...d.querySelectorAll('#main [data-a]')].find(b=>!/^(tab|ltab)$/.test(b.dataset.a)&&!b.disabled);b.click()},
     async sync(){await E('cloudSync()');await sleep(20)}};return o}
 (async()=>{
- const z=dev('');chk(!/雲端存檔/.test(z.txt()),'沒開測試開關：看不到雲端存檔');z.play('丙');z.set();for(let i=0;i<4;i++)z.click('[data-a=clUnlock]');chk(!z.E('cloudOn()'),'點 4 次還沒打開');z.click('[data-a=clUnlock]');chk(/雲端存檔/.test(z.txt()),'連點版本 5 次打開雲端存檔');z.w.close();
+ const z=dev('');chk(!/雲端存檔/.test(z.txt()),'沒開測試開關：看不到雲端存檔');z.play('丙');z.set();for(let i=0;i<4;i++)z.click('[data-a=clUnlock]');chk(!z.E('cloudOn()')&&/再點 1 次/.test(z.txt())&&z.d.querySelector('[data-a=clUnlock]').tagName==='BUTTON','版本是真的按鈕，點 4 次提示再點 1 次');z.click('[data-a=clUnlock]');chk(/雲端存檔/.test(z.txt()),'連點版本 5 次打開雲端存檔');z.w.close();
  const A=dev();chk(/雲端存檔/.test(A.txt()),'第一章畫面就能登入');A.play('甲');const n0=srv.calls.length;await A.sync();chk(srv.calls.length===n0,'沒登入不連線');
  A.g.S.done=0;A.E("tab='home';render()");chk(!/登入保存進度/.test(A.txt()),'第一案前不打擾');A.g.S.done=1;A.E('render()');chk(/登入保存進度/.test(A.txt()),'第一案後提醒登入');
  A.click('[data-a=clNo]');chk(!/登入保存進度/.test(A.txt()),'先不用：不再提醒');
