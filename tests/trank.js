@@ -24,12 +24,12 @@ function fake(u,o){const p=u.split('.co')[1],b=o.body?JSON.parse(o.body):{};L.pu
  A.tab('life');A.ltab('ach');E('render()');chk(/登入雲端存檔後就能看榜/.test(txt()),'沒登入：請玩家先登入');
  E("C={at:'a',rt:'r',exp:Date.now()+3.6e6,uid:'u1',mail:'a@x',rev:0,act:0};cSave();render()");
  click('[data-a=clRkOpen]');await sleep(30);chk(last.p_tier===4&&last.p_board==='rev'&&/甲營造/.test(txt()),'預設看自己等級的營業額榜');
- chk(!d.querySelector('#main b b')&&/<b>壞人/.test(txt()),'暱稱不會被當成程式碼');chk(/鐵算盤營造.*電腦/s.test(txt()),'對手公司標明電腦');
+ chk(!d.querySelector('#main b b')&&/<b>壞人/.test(txt()),'暱稱不會被當成程式碼');chk((txt().match(/目標 *[\d.]+ [萬億]/g)||[]).length>=10&&/不是玩家/.test(txt()),'十個目標，標明不是玩家');chk(E('Object.values(RKGV).flat().filter(Array.isArray).every(a=>a.length===10&&a.every((v,i)=>!i||v>a[i-1]))&&RKGV.fast.length===10&&RKGV.fast.every((v,i)=>(!i||v<RKGV.fast[i-1])&&v>2160)'),'目標由易到難、不低於法定年限');E('S.rk.push({y:7,tier:4,rev:1.0e9,pl:5e7,e:0});render()');chk(/目標達成 4／10/.test(txt())&&/還差 2.00 億/.test(txt())&&/還沒參加/.test(txt()),'沒參加也能跟目標比，並顯示還差多少');
  click('[data-a=clRkJoin]');chk(/2 到 12 個字。/.test(txt()),'沒填暱稱會提醒');
  const ty=v=>{const e=d.getElementById('rkNick');e.value=v;e.dispatchEvent(new w.Event('input',{bubbles:true}))};
  ty('小明');click('[data-a=clRkJoin]');await sleep(40);chk(/有人用了/.test(txt())&&d.getElementById('rkNick').value==='小明','暱稱重複');
  ty('阿豪');const p0=pushed;click('[data-a=clRkJoin]');await sleep(60);chk(pushed===p0+1&&/阿豪（你）/.test(txt())&&/你是第 2 名/.test(txt()),'參加前先上傳存檔，參加後看到名次');
- click('[data-a=clRkB][data-x=fast]');await sleep(30);chk(last.p_board==='fast'&&/7 年 4 個月/.test(txt())&&!/鐵算盤/.test(d.querySelector('#main .card').textContent),'最快升甲等顯示年月、沒有電腦');
+ click('[data-a=clRkB][data-x=fast]');await sleep(30);chk(last.p_board==='fast'&&/7 年 4 個月/.test(txt()),'最快升甲等顯示年月');
  click('[data-a=clRkB][data-x=pl]');await sleep(20);click('[data-a=clRkT][data-x="1"]');await sleep(30);chk(last.p_tier===1&&/還沒有玩家上榜/.test(txt()),'空榜有說明');
  click('[data-a=clRkLeave]');chk(!!me,'退出要按兩次');click('[data-a=clRkLeave]');await sleep(40);chk(!me&&/取一個暱稱參加/.test(txt()),'退出後刪除');
  chk(E('C.act')===0,'看榜不算遊戲操作');chk(!errs.length,'沒有錯誤'+(errs[0]||''));console.log(fail?`== ${fail} 項失敗`:'== 全部通過 errs 0');process.exit(fail?1:0)})().catch(e=>{console.log('❌',e);process.exit(1)});
