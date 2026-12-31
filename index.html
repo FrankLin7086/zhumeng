@@ -192,7 +192,7 @@ input[type=text],textarea{border:1.5px solid var(--soft);border-radius:12px;back
 'use strict';
 // 門檻一律用畫面上顯示的整數信譽比較，避免顯示 85、實際 84.6 而被擋
 const repN=()=>Math.round(S.rep);
-const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.36.0';
+const DAY_MS=48*60*1000, ONLINE_MS=20000, EVC=.6, AP_MAX=5, AP_DAYS=2, CREW_REP=[0,0,35,50,65,65,70,75,80,85,90,95,95], KEY='zhumeng-save-v1', VERSION='1.37.0';
 const PAY={on:(()=>{try{return /[?&]paywall=1/.test(location.search)}catch(e){return false}})(),freeTier:1,price:''};
 const DEV=(()=>{try{return /[?&]dev=1/.test(location.search)||localStorage.getItem('zhumeng-dev')==='1'}catch(e){return false}})();
 const FEEDBACK_URL='https://github.com/FrankLin7086/zhumeng/issues/new';
@@ -1222,7 +1222,7 @@ function splash(){try{if(window.__splashed)return;window.__splashed=1;const d=do
 function vTut(){
   const i=S.tut;
   if(i===1)return vCh1();
-  if(i===0)return `<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}${M.fuSeen?`<div class="alert">${btn('fuSkip',S.fuSkip?'☑ 沿用穩健開局，跳過福安街':'☐ 沿用穩健開局，跳過福安街',{o:1})}<span class="sub">走過一次福安街了。勾選後直接用「先做外帶＋轉介阿榮」的結果開張：開張現金 36 萬、阿月姨尾款 8 萬，保留阿月姨與阿榮的人情。</span></div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).filter(([k,o])=>!o[3]||(M.ends||[]).length).map(([k,o])=>btn('tutStart',`${o[3]?'🆕 ':''}${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}${o[4]?'；'+o[4]:''}</small>`,{arg:k,o:1})).join('')}</div></div>${vCloud()}`;
+  if(i===0)return vStatTut()+`<div class="card"><h2>第一章　工地新人</h2><p class="story">每個營造廠老闆，都當過別人工地裡最菜的那一個。</p><label for="pname">你的名字</label><input type="text" id="pname" maxlength="8" value="${esc(S.name)}" placeholder="例如：阿豪">${ioMsg?`<div class="alert">${ioMsg}</div>`:''}${M.fuSeen?`<div class="alert">${btn('fuSkip',S.fuSkip?'☑ 沿用穩健開局，跳過福安街':'☐ 沿用穩健開局，跳過福安街',{o:1})}<span class="sub">走過一次福安街了。勾選後直接用「先做外帶＋轉介阿榮」的結果開張：開張現金 36 萬、阿月姨尾款 8 萬，保留阿月姨與阿榮的人情。</span></div>`:''}<p>你的出身（決定起始專長）</p><div class="stack">${Object.entries(ORIGIN).filter(([k,o])=>!o[3]||(M.ends||[]).length).map(([k,o])=>btn('tutStart',`${o[3]?'🆕 ':''}${o[0]}<small>${o[2]}　起始專長：${SK[o[1]][0]}${o[4]?'；'+o[4]:''}</small>`,{arg:k,o:1})).join('')}</div></div>${vCloud()}`;
   if(i===TUT.length-1)return `<div class="card">${(M.lives||[]).some(l=>/破產|倒閉/.test(l.end||''))?ill('ev_comeback','東山再起',1):''}<h2>自立門戶</h2><p class="story">${S.fu?'福安街的兩間店都開了。你回到工程行，和阿坤師把招牌掛上去。':'阿坤師把工具箱放上你的機車：「你出來做，我跟你。」'}\n\n工程行只能做分包和私人小修繕；三年的施工經驗，是日後申請土木包工業的資格。</p><label for="firm">工程行的名字</label><input type="text" id="firm" maxlength="12" value="${esc(S.name)}工程行">${btn('tutFinish','開張')}</div>`;
   const sc=TUT[i];
   return `<div class="card"><span class="chip">第一章　${i} / ${TUT.length-2}</span><h2>${sc.t}</h2><p class="story">${sc.x(S)}</p>${S.tutR?`<div class="alert story">${S.tutR}</div>${btn('tutNext','繼續')}`:`<div class="stack">${sc.ch.map((c,k)=>btn('tutPick',c.l,{arg:k,o:1})).join('')}</div>`}</div>`;
@@ -1665,7 +1665,7 @@ function vLife(){
   ${vFeedback()}
   <div class="card"><h2>音效與震動</h2><div class="seg">${btn('sfxT',sfxOn()?'🔊 音效：開':'🔇 音效：關',{o:!sfxOn()})}${btn('vibT',vibOn()?'📳 震動：開':'震動：關',{o:!vibOn()})}</div><span class="sub">收款、完工、升級時會有音效。震動只有部分 Android 手機支援，iPhone 的瀏覽器不支援。</span></div>
   <div class="card"><h2>遊戲模式</h2><div class="row" style="justify-content:space-between"><b>${easy()?'🌤️ 輕鬆模式':'🏗️ 寫實模式'}</b>${btn('modeAsk','切換',{o:1})}</div><span class="sub">${easy()?'後期風險較低，跳票時有金主紓困。':'照營造業的實際風險，周轉不過來會破產。'}${S.rescues?`　這一輪已紓困 ${S.rescues} 次。`:''}</span></div>${PAY.on?`<div class="card"><h2>完整版</h2><span class="sub">${M.full?'已解鎖完整版，謝謝你的支持。':`目前是試玩版，可以玩到${TIERN[PAY.freeTier]}。`}</span>${M.full?'':btn('unlockAsk','了解完整版',{o:1})}</div>`:''}
-  ${vAbout()}${DEV?`<div class="card"><h2>開發測試用</h2><span class="sub">網址加上 ?dev=1 才會出現。直接跳過時間，用來快速看後面的內容。</span>${ffBar()}${(S.tier||0)<4?btn('cheatTier',`直接升到${TIERN[(S.tier||0)+1]}<small>測試用：補足資金、信譽和證照，馬上看下一階段的內容</small>`,{o:1}):''}</div>`:''}<div class="card"><h2>重新開始</h2><div class="row">${btn('reset',resetArm?'再按一次確認清除':'清除全部進度重來',{o:1})}</div></div>`}`;
+  ${vStat()}${vAbout()}${DEV?`<div class="card"><h2>開發測試用</h2><span class="sub">網址加上 ?dev=1 才會出現。直接跳過時間，用來快速看後面的內容。</span>${ffBar()}${(S.tier||0)<4?btn('cheatTier',`直接升到${TIERN[(S.tier||0)+1]}<small>測試用：補足資金、信譽和證照，馬上看下一階段的內容</small>`,{o:1}):''}</div>`:''}<div class="card"><h2>重新開始</h2><div class="row">${btn('reset',resetArm?'再按一次確認清除':'清除全部進度重來',{o:1})}</div></div>`}`;
 }
 function vGoal2(){
   if(S.tier>=4){if(S.ended)return `<div class="card"><h2>終章已完成</h2><span class="sub">你可以繼續經營，或在下面的人生年表回顧這一路。</span></div>`;const g=GOAL5(),ok=g.every(x=>x[1]);return `<div class="card"><h2>終章：築夢</h2><span class="sub">甲等綜合營造業不限工程規模，單案上限是資本額的 10 倍（目前 ${W(jobLimit())}）。完成下面的目標，就寫下這段人生的結局。</span><ul class="cl">${g.map(x=>`<li class="${x[1]?'pos':''}">${x[1]?'已達成':'未達成'}：${x[0]}</li>`).join('')}</ul>${btn('win5','寫下結局',{dis:!ok})}</div>`}
@@ -1726,7 +1726,7 @@ if(S&&S.phase==='play'&&!S.modeFix){S.modeFix=1;if(S.mode!=null&&(S.log||[]).som
   const keep={},ae=document.activeElement,aeId=ae&&ae.id,sel=ae&&ae.selectionStart;['io','fb','rnIn','clMail','clCode','rkNick'].forEach(k=>{const e=document.getElementById(k);if(e)keep[k]=e.value});
   let h;
   if(S.phase==='tut')h=vTut();else if(S.phase==='bust')h=vBust();else if(S.phase==='win')h=vWin();else if(S.phase==='retire')h=vRetire();
-  else h={home:vHome,market:vMarket,work:vWork,fin:vFin,life:vLife}[tab]();
+  else h=(tab==='home'?vStatNote():'')+{home:vHome,market:vMarket,work:vWork,fin:vFin,life:vLife}[tab]();
   main.innerHTML=h;
   for(const k in keep){const e=document.getElementById(k);if(e&&keep[k]!=null)e.value=keep[k]}if(aeId&&keep[aeId]!=null){const e=document.getElementById(aeId);if(e){e.focus();try{e.setSelectionRange(sel,sel)}catch(x){}}}
   tabs.hidden=S.phase!=='play';
@@ -2487,7 +2487,7 @@ Object.assign(ACT,{
 async function cRestore(txt){const rev=C.rev;if(!cApply(txt,rev)){cu.msg=cErr;return}C.act=1;cSave();await cPush(true);cu.hist=null;cu.msg='已換成選擇的版本。'}
 document.addEventListener('input',e=>{const i=e.target&&e.target.id;if(i==='clMail')cu.mail=e.target.value;if(i==='clCode')cu.code=e.target.value});
 // 玩家的操作才算新進度；切換分頁、登入登出不算
-const cloudAct=a=>{if(!cloudOn()||/^(cl[A-Z]|tab$|ltab$|verCheck$|a2hsOk$|bkLater$|saveFile$|export$)/.test(a))return;if(C===null)cLoad();if(C&&C.uid){C.act=(C.act||0)+1;cSave()}};
+const cloudAct=a=>{if(!cloudOn()||/^(cl[A-Z]|stat[A-Z]|tab$|ltab$|verCheck$|a2hsOk$|bkLater$|saveFile$|export$)/.test(a))return;if(C===null)cLoad();if(C&&C.uid){C.act=(C.act||0)+1;cSave()}};
 document.addEventListener('visibilitychange',()=>{if(cloudOn())cloudSync()});
 window.addEventListener('storage',e=>{if(e.key===CKEY)cLoad()});
 setInterval(()=>{if(!document.hidden)cloudSync()},120000);
@@ -2529,6 +2529,35 @@ Object.assign(ACT,{
  clRkLeave:()=>{if(!rk.out){rk.out=true;return}rk.out=false;(async()=>{try{await cApi('/rest/v1/rpc/rank_leave',{});await rkLoad()}catch(e){rk.msg=cMsg(e);cDraw()}})()}
 });
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='rkNick')rk.nick=e.target.value});
+// ===== 匿名遊玩統計（可關閉）。資料表與查詢見 cloud/stats.sql =====
+// 只送：隨機編號、里程碑、來源代碼、版本、是否為舊玩家。先讓玩家看到說明才開始傳；Google Play／Steam 版不傳。
+const STAT={on:true,host:'franklin7086.github.io'},SKEY='zhumeng-stat-v1';
+let st=null,stBusy=false,stStop=false;
+const stOn=()=>STAT.on&&location.hostname===STAT.host&&!isStoreBuild()&&!DEV;
+const stSave=()=>{try{localStorage.setItem(SKEY,JSON.stringify(st));return true}catch(e){return false}};
+const stId=()=>{const b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join('-')};
+function stLoad(){if(st)return st;try{st=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){}
+  if(!st){const q=new URLSearchParams(location.search),src=[q.get('utm_source'),q.get('utm_content')].filter(Boolean).join('.')||(q.get('fbclid')?'facebook':'');
+    st={id:null,sent:[],day:'',seen:0,src:src.toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,40),old:S.phase!=='tut'||(M.life||1)>1||!!(M.ends||[]).length,
+      off:navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'?1:0};stSave()}return st}
+const stDay=()=>new Date(Date.now()+288e5).toISOString().slice(0,10);// 台灣日期
+function stEvs(){const e=[],p=S.phase,t=Math.max(M.maxTier||0,S.tier||0);if(S.cheat)return e;if(p!=='tut'||S.tut>0||(M.life||1)>1)e.push('start');if(p!=='tut'||(M.life||1)>1)e.push('tut');if(S.done>0||t>0)e.push('job1');for(let i=1;i<=Math.min(4,t);i++)e.push('t'+i);if(S.ended||(M.ends||[]).length)e.push('end');if(p==='bust')e.push('bust');return e}
+async function stPing(){if(!stOn()||stBusy||stStop||!S||document.hidden)return;stLoad();
+  try{stBusy=true;
+    if(st.off){if(st.id){await cReq('/rest/v1/rpc/stat_forget',{body:{p_pid:st.id}});st.id=null;st.sent=[];st.day='';stSave()}return}
+    if(!st.seen)return;const d=stDay(),ev=stEvs().filter(x=>!st.sent.includes(x));if(st.day===d&&!ev.length)return;
+    if(!st.id){st.id=stId();if(!stSave()){stStop=true;return}}// 存不住編號就不傳，免得每次都算成新玩家
+    await cReq('/rest/v1/rpc/stat_ping',{body:{p_pid:st.id,p_evs:ev,p_src:st.src,p_old:!!st.old,p_ver:VERSION}});
+    if(!st.off){st.day=d;st.sent.push(...ev);stSave()}
+  }catch(e){if(e&&e.k!=='net'&&e.k!=='rate')stStop=true}finally{stBusy=false}}
+const stTxt='為了改善遊戲，我們會統計遊玩進度，例如有沒有完成第一案、隔幾天再打開。只用隨機編號，不含名字、Email 和存檔。',stLink=`<a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">隱私權政策</a>`;
+function vStatTut(){if(!stOn())return '';stLoad();if(st.off)return `<span class="sub">匿名遊玩統計已關閉。</span>`;if(!st.seen){st.seen=1;stSave()}
+  return `<div class="row" style="flex-wrap:nowrap;align-items:center;gap:8px"><span class="sub" style="flex:1">我們會統計匿名的遊玩進度，用來改善遊戲，不含名字、Email 和存檔。${stLink}</span>${btn('statOff','關閉',{o:1})}</div>`}
+function vStatNote(){if(!stOn())return '';stLoad();if(st.off||st.ok||!st.old)return '';if(!st.seen){st.seen=1;stSave()}
+  return `<div class="card"><h3>📊 新增匿名遊玩統計</h3><span class="sub">${stTxt}${stLink}</span><div class="row">${btn('statOk','知道了')}${btn('statOff','關閉統計',{o:1})}</div></div>`}
+function vStat(){if(!stOn())return '';stLoad();return `<div class="card"><h2>匿名遊玩統計</h2><span class="sub">${stTxt}關閉後會停止傳送，並刪除這台裝置已送出的紀錄。${stLink}</span>${btn('statT',st.off?'目前關閉，點這裡開啟':'目前開啟，點這裡關閉',{o:1})}</div>`}
+Object.assign(ACT,{statOk:()=>{stLoad().ok=1;stSave()},statOff:()=>{stLoad();st.off=1;st.ok=1;stSave();stStop=false;setTimeout(stPing,50)},statT:()=>{stLoad();if(st.off){st.off=0;st.seen=1;st.ok=1;stSave();stStop=false;setTimeout(stPing,50)}else ACT.statOff()}});
+setTimeout(stPing,3000);setInterval(stPing,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(stPing,1500)});
 window.__g={get S(){return S},get M(){return M},advance,ACT};
 // 版本檢查：主畫面捷徑常停在舊版，回到遊戲或每 10 分鐘比對一次線上版本
 let newVer=null,_verT=0;
